@@ -353,6 +353,7 @@ def main() -> None:
         summary(out)
         return
     skill_dir = Path(args.skill_dir).resolve()
+    C.clear_limit()  # a refusal from an earlier batch must not refuse the rerun that resumes it
     done = {(r["variant"], r["file"], r["prompt_kind"], r["config"], r["k"]) for r in C.read_jsonl(out)}
     jobs, seen = [], set()
     for unit in [u for u in args.units.split(",") if u]:

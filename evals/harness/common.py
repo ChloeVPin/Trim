@@ -183,8 +183,18 @@ LIMIT_FLAG = RESULTS / ".limit_hit"
 
 
 def limit_hit() -> bool:
-    """True once any run in this process tree has been refused for usage limits."""
+    """True once a run in the current batch has been refused for usage limits.
+
+    The flag is a file so that run_final.sh can see it between steps. A batch
+    starts by calling clear_limit(), so a refusal from an earlier batch does not
+    stop the rerun that is meant to resume it.
+    """
     return LIMIT_FLAG.exists()
+
+
+def clear_limit() -> None:
+    """Start a new batch: forget a usage-limit refusal from an earlier one."""
+    LIMIT_FLAG.unlink(missing_ok=True)
 
 
 RETRYABLE = re.compile(r"rate.?limit|overloaded|529|429|timeout|timed out|ECONNRESET|socket hang up|"
@@ -194,8 +204,19 @@ RETRYABLE = re.compile(r"rate.?limit|overloaded|529|429|timeout|timed out|ECONNR
 def run_claude(prompt: str, config: str, cwd: Path, *, system_prompt_file: Path | None = None,
                tools: str = "", allowed_tools: str | None = None, permission_mode: str | None = None,
                slash: bool = False, budget: float = 1.5, timeout: int = 900, retries: int = 2) -> dict:
-    """Run one headless Claude Code session and return a normalised record."""
+    """Run one headless Claude Code session and return a normalised record.
+
+    Every harness script calls this. A config whose provider is not "claude" is
+    handed to PROVIDERS[provider] with the same arguments, so that an adapter
+    added there is used everywhere and a missing one fails before anything runs.
+    """
     cfg = CONFIGS[config]
+    provider = cfg.get("provider", "claude")
+    if provider != "claude":
+        runner = PROVIDERS.get(provider) or run_not_configured(provider)
+        return runner(prompt, config, cwd, system_prompt_file=system_prompt_file, tools=tools,
+                      allowed_tools=allowed_tools, permission_mode=permission_mode, slash=slash,
+                      budget=budget, timeout=timeout, retries=retries)
     cmd = ["claude", "-p", prompt, "--model", cfg["model"], "--effort", cfg["effort"],
            "--output-format", "stream-json", "--verbose", "--no-session-persistence",
            "--strict-mcp-config", "--setting-sources", "project",
@@ -293,7 +314,8 @@ def run_not_configured(provider: str):
 
 # Provider adapters. Only `claude` is implemented and exercised. The others are
 # placeholders so that a config such as {"provider": "openai", "model": ...}
-# fails loudly instead of silently running on the wrong model.
+# fails loudly instead of silently running on the wrong model. run_claude does
+# the dispatch, so an adapter only has to be registered here.
 PROVIDERS = {
     "claude": run_claude,
     "openai": run_not_configured("openai"),
@@ -312,8 +334,50 @@ def _flags(spec: dict, default: str = "is") -> int:
     return f
 
 
+def _fallback_full_match(path: str, pattern: str) -> bool:
+    """PurePosixPath(path).full_match(pattern) for Pythons older than 3.13.
+
+    Same rules as the native method (it follows glob.translate with recursive=True
+    and include_hidden=True): `**` as a whole segment spans any number of
+    segments, `*` and `?` stay inside one, dotfiles are not special, and matching
+    is case-sensitive. Character classes are refused rather than approximated.
+    """
+    if "[" in pattern:
+        raise ValueError(f"glob {pattern!r} uses a character class, which needs Python 3.13+")
+    p = PurePosixPath(path)
+    pat = PurePosixPath(pattern)
+    p_str, pat_str = (str(p) if p.parts else ""), (str(pat) if pat.parts else "")
+    parts = pat_str.split("/")
+    out = []
+    for i, part in enumerate(parts):
+        last = i == len(parts) - 1
+        if part == "*":
+            out.append("[^/]+" if last else "[^/]+/")
+        elif part == "**":
+            if last:
+                out.append(".*")
+            elif parts[i + 1] != "**":
+                out.append("(?:.+/)?")
+        else:
+            seg = ""
+            for ch in part:
+                if ch == "*":
+                    seg += "" if seg.endswith("[^/]*") else "[^/]*"
+                elif ch == "?":
+                    seg += "[^/]"
+                else:
+                    seg += re.escape(ch)
+            out.append(seg if last else seg + "/")
+    return re.fullmatch("".join(out), p_str, re.S) is not None
+
+
+_NATIVE_FULL_MATCH = hasattr(PurePosixPath, "full_match")
+
+
 def _match_glob(path: str, glob: str) -> bool:
-    return any(PurePosixPath(path).full_match(g.strip()) for g in glob.split("|"))
+    if _NATIVE_FULL_MATCH:
+        return any(PurePosixPath(path).full_match(g.strip()) for g in glob.split("|"))
+    return any(_fallback_full_match(path, g.strip()) for g in glob.split("|"))
 
 
 def _files(ctx: dict, glob: str) -> dict[str, str]:

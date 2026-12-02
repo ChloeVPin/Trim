@@ -9,6 +9,8 @@ LOG=results/logs
 mkdir -p "$LOG"
 NONFABRIC_HELDOUT="citypaul-claude-md,openai-agents-agents-md,karpathy-claude-md,daveshap-slide-deck,beast-mode,superpowers-tdd"
 
+rm -f results/.limit_hit  # a limit hit by an earlier invocation must not stop this one at step one
+
 step() { echo "=== $(date -u +%H:%M:%S) $*"; }
 stop_if_limited() { if [ -f results/.limit_hit ]; then echo "usage limit reached at $(cat results/.limit_hit); stopping"; exit 3; fi; }
 
