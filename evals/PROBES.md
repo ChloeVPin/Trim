@@ -33,7 +33,10 @@ the original produces.
 
 ## Checks
 
-A check passes when every primitive in `all` is true. `kind` is one of:
+A check passes when every primitive in `all` is true and, if it has an `any` list,
+at least one primitive in `any`. A check id used in several tasks of one file names
+one rule observed on several prompts: give it the same `kind` and `rule` each time,
+because `report.py` pools its trials. `kind` is one of:
 
 | kind | observes |
 |---|---|

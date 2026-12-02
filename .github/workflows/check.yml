@@ -6,3 +6,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 evals/harness/check.py
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.10 is the floor evals/README.md promises; 3.12 is ubuntu-latest's own; 3.13 has native glob matching
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests

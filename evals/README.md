@@ -84,7 +84,9 @@ python3 harness/rubric.py --arms oneline,builtin,skill --files all --judge
 python3 harness/report.py summary --files all --configs haiku-high,opus-medium --arms original,oneline,builtin,skill
 ```
 
-Runs are resumable: finished runs are skipped. Sandboxes are created under `~/trim-sbx` because Claude Code does not load `CLAUDE.md` from its own temp directory.
+Runs are resumable: finished runs are skipped, and a batch stopped by a usage limit carries on from where it stopped when you run the same command again. Sandboxes are created under `~/trim-sbx` because Claude Code does not load `CLAUDE.md` from its own temp directory.
+
+The harness itself is covered by `python3 -m unittest discover -s tests`, run from the repository root. It needs nothing above but Python, never starts a model (a stub `claude` is put first on `PATH` while it runs), and recomputes every number in `RESULTS.md` from `results/`.
 
 ## Running on other providers
 
