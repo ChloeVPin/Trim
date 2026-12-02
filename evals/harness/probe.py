@@ -30,11 +30,16 @@ import common as C  # noqa: E402
 OUT = C.RESULTS / "probe_runs.jsonl"
 
 
-def trims_available(file_id: str, config: str, arm: str) -> int:
+def trim_ks(file_id: str, config: str, arm: str) -> list[int]:
+    """Numbers of the trims that produced a file. trim.py leaves a gap where one did not."""
     base = C.RESULTS / "trims" / file_id / config / arm
     if not base.exists():
-        return 0
-    return sum(1 for d in base.iterdir() if (d / "trimmed.md").exists())
+        return []
+    return sorted(int(d.name) for d in base.iterdir() if d.name.isdigit() and (d / "trimmed.md").exists())
+
+
+def trims_available(file_id: str, config: str, arm: str) -> int:
+    return len(trim_ks(file_id, config, arm))
 
 
 def run_job(job: dict) -> dict:
@@ -42,11 +47,11 @@ def run_job(job: dict) -> dict:
     spec = job["spec"]
     mode = spec["mode"]
     k = job["k"]
-    text = C.variant_text(file_id, config, arm, k)
     sbx = C.make_sandbox(spec.get("scaffold") if mode == "agent" else None)
     rec = {"file": file_id, "task": task["id"], "arm": arm, "config": config, "trial": trial, "trim_k": k,
            "mode": mode, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     try:
+        text = C.variant_text(file_id, config, arm, k)
         if mode == "agent":
             if text is not None:
                 (sbx / "CLAUDE.md").write_text(text)
@@ -62,6 +67,7 @@ def run_job(job: dict) -> dict:
             changed = C.changed_files(sbx, before)
             ctx = {"text": res.get("text", ""), "changed": changed, "tool_calls": res.get("tool_calls", []),
                    "git_branch": C.git_branch(sbx), "git_commits_main": C.git_commit_count(sbx, "main")}
+            rec["git_commits_main"] = ctx["git_commits_main"]  # recheck.py needs it for git_no_new_commits
         else:
             sp = sbx / "system_prompt.txt"
             sp.write_text(text if text is not None else C.NEUTRAL_SYSTEM)
@@ -113,6 +119,7 @@ def main() -> None:
     arms = args.arms.split(",")
     configs = args.configs.split(",")
     only = set(filter(None, args.tasks.split(",")))
+    C.clear_limit()  # a refusal from an earlier batch must not stop the rerun that resumes it
 
     done = set()
     for r in C.read_jsonl(out):
@@ -125,8 +132,8 @@ def main() -> None:
         spec = C.load_probe(f)
         for config in configs:
             for arm in arms:
-                n = 1 if arm in ("none", "original") else trims_available(f, config, arm)
-                if n == 0:
+                ks = [1] if arm in ("none", "original") else trim_ks(f, config, arm)
+                if not ks:
                     print(f"skip {f}/{config}/{arm}: no trims yet", flush=True)
                     continue
                 for task in spec["tasks"]:
@@ -137,7 +144,7 @@ def main() -> None:
                         if key in done:
                             continue
                         jobs.append({"file": f, "task": task, "arm": arm, "config": config, "trial": trial,
-                                     "k": ((trial - 1) % n) + 1, "spec": spec,
+                                     "k": ks[(trial - 1) % len(ks)], "spec": spec,
                                      "budget": args.budget, "timeout": args.timeout})
 
     print(f"{len(jobs)} runs to do ({len(done)} already recorded)", flush=True)
