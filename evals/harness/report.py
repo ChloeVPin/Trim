@@ -12,6 +12,8 @@ Definitions (fixed before any trimmed arm was run):
 Usage:
   report.py matrix  [--configs haiku-high] [--files dev]       per-check pass counts
   report.py summary [--configs ...] [--arms ...]               per-file and overall tables (markdown)
+  report.py full    [--configs ...] [--arms ...] [--labels ...] the per-model tables in RESULTS.md
+  report.py ci      [--configs ...] [--arms ...] [--fresh FILE]  kept with 95% intervals (cluster bootstrap)
 """
 from __future__ import annotations
 
@@ -322,16 +324,112 @@ def cmd_full(args):
     print("\n".join(out))
 
 
+def _boot_ci(values: list[float], lo: float = 0.025, hi: float = 0.975) -> tuple[float, float]:
+    v = sorted(values)
+    return v[int(lo * len(v))], v[min(int(hi * len(v)), len(v) - 1)]
+
+
+def kept_intervals(counts, config: str, arms: list[str], fresh=None, boot: int = 10000, seed: int = 0) -> dict:
+    """Kept on instruction-dependent checks, with 95% intervals from a bootstrap over checks.
+
+    Checks, not trials, are resampled: the trials of one check share a task and a rule, so
+    they are not independent. The difference from the original is paired: each resample
+    draws the same checks for both. The original's own runs decided which checks count
+    (valid needs at least 2 of 3 passes), which flatters it against arms run afterwards;
+    `fresh` holds original runs made after that choice, and gives an unflattered baseline.
+    """
+    import random
+    cells = []  # one per dependent check: {arm: (passes, trials)}
+    for f in sorted(counts[config]):
+        for chk in sorted(counts[config][f]):
+            cell = counts[config][f][chk]
+            if classify(cell) != "dependent":
+                continue
+            row = {a: tuple(cell[a]) for a in arms if a in cell and cell[a][1]}
+            if fresh is not None:
+                fc = fresh[config].get(f, {}).get(chk, {}).get("original")
+                if fc and fc[1]:
+                    row["fresh"] = tuple(fc)
+            cells.append(row)
+    names = list(arms) + (["fresh"] if fresh is not None else [])
+    rng = random.Random(seed)
+    n = len(cells)
+
+    def rate(idx, a):
+        p = sum(cells[i][a][0] for i in idx if a in cells[i])
+        t = sum(cells[i][a][1] for i in idx if a in cells[i])
+        return p / t if t else None
+
+    def diff(idx, a, base):
+        both = [i for i in idx if a in cells[i] and base in cells[i]]
+        ra, rb = rate(both, a), rate(both, base)
+        return None if ra is None or rb is None else ra - rb
+
+    out = {"checks": n}
+    samples = [[rng.randrange(n) for _ in range(n)] for _ in range(boot)] if n else []
+    for a in names:
+        point = rate(range(n), a)
+        if point is None:
+            continue
+        p = sum(c[a][0] for c in cells if a in c)
+        t = sum(c[a][1] for c in cells if a in c)
+        rs = [r for r in (rate(s, a) for s in samples) if r is not None]
+        entry = {"passes": p, "trials": t, "rate": point, "ci": _boot_ci(rs)}
+        for base in ("original", "fresh"):
+            if base != a and base in names:
+                d = diff(range(n), a, base)
+                ds = [x for x in (diff(s, a, base) for s in samples) if x is not None]
+                if d is not None and ds:
+                    entry[f"vs_{base}"] = (d, _boot_ci(ds))
+        out[a] = entry
+    return out
+
+
+def cmd_ci(args):
+    counts, _, _ = load(args.runs.split(",") if args.runs else None)
+    fresh = load([args.fresh])[0] if args.fresh else None
+    arms = args.arms.split(",")
+    label = dict(zip(arms, (args.labels.split(",") if args.labels else arms)))
+    label["fresh"] = "Original, fresh runs"
+    pct = lambda x: f"{100 * x:.1f}%"
+    pp = lambda x: f"{100 * x:+.1f}"
+    out = []
+    for config in args.configs.split(","):
+        res = kept_intervals(counts, config, arms, fresh, boot=args.boot, seed=args.seed)
+        cfg = C.CONFIGS[config]
+        out.append(f"\n### {cfg['model']} at {cfg['effort']} effort: {res['checks']} instruction-dependent checks\n")
+        head = "| Version | Kept | 95% interval | Points from original | 95% interval |"
+        sep = "|---|---|---|---|---|"
+        if fresh is not None:
+            head += " Points from fresh original runs | 95% interval |"
+            sep += "---|---|"
+        out += [head, sep]
+        for a in [x for x in arms + (["fresh"] if fresh is not None else []) if x in res]:
+            e = res[a]
+            row = f"| {label[a]} | {e['passes']}/{e['trials']} ({pct(e['rate'])}) | {pct(e['ci'][0])} to {pct(e['ci'][1])} |"
+            for base in ("original",) + (("fresh",) if fresh is not None else ()):
+                if f"vs_{base}" in e:
+                    d, (lo, hi) = e[f"vs_{base}"]
+                    row += f" {pp(d)} | {pp(lo)} to {pp(hi)} |"
+                else:
+                    row += " | |"
+            out.append(row)
+    print("\n".join(out))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["matrix", "summary", "full"])
+    ap.add_argument("cmd", choices=["matrix", "summary", "full", "ci"])
     ap.add_argument("--configs", default="haiku-high")
     ap.add_argument("--files", default="dev")
     ap.add_argument("--arms", default="original,oneline,skill")
     ap.add_argument("--labels", default="", help="display names for --arms, comma-separated")
     ap.add_argument("--runs", default="", help="comma-separated run files (default: results/probe_runs.jsonl)")
+    ap.add_argument("--fresh", default="", help="ci: original-arm runs made after the checks were chosen")
+    ap.add_argument("--boot", type=int, default=10000, help="ci: bootstrap resamples")
+    ap.add_argument("--seed", type=int, default=0, help="ci: random seed, so the intervals are reproducible")
     args = ap.parse_args()
-    {"matrix": cmd_matrix, "summary": cmd_summary, "full": cmd_full}[args.cmd](args)
+    {"matrix": cmd_matrix, "summary": cmd_summary, "full": cmd_full, "ci": cmd_ci}[args.cmd](args)
 
 
 if __name__ == "__main__":

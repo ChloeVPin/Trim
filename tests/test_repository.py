@@ -333,13 +333,65 @@ class FinalRunScript(unittest.TestCase):
         self.assertTrue((C.EVALS / "../skills/trim/SKILL.md").exists())
 
     def test_every_step_stops_on_a_usage_limit(self):
-        steps = [ln for ln in self.path.read_text().splitlines() if ln.startswith("step ") and "python3" in ln]
+        steps = [ln for ln in self.path.read_text().splitlines() if re.match(r'step ".*";\s+python3 ', ln)]
         self.assertTrue(steps)
         for ln in steps:
             self.assertTrue(ln.rstrip().endswith("stop_if_limited"), ln)
 
     def test_flag_path_matches_the_harness(self):
         self.assertIn(C.LIMIT_FLAG.relative_to(C.EVALS).as_posix(), self.path.read_text())
+
+
+class ModelScript(unittest.TestCase):
+    path = ROOT / "evals" / "harness" / "run_model.sh"
+
+    @unittest.skipUnless(shutil.which("bash"), "bash not installed")
+    def test_parses(self):
+        r = subprocess.run(["bash", "-n", str(self.path)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_every_step_stops_on_a_usage_limit(self):
+        steps = [ln for ln in self.path.read_text().splitlines() if re.match(r'step ".*";\s+python3 ', ln)]
+        self.assertGreaterEqual(len(steps), 6)
+        for ln in steps:
+            self.assertTrue(ln.rstrip().endswith("stop_if_limited"), ln)
+
+    @unittest.skipUnless(shutil.which("bash"), "bash not installed")
+    def test_refuses_to_run_on_a_gzipped_runs_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "harness").mkdir()
+            (root / "results").mkdir()
+            shutil.copy(self.path, root / "harness" / "run_model.sh")
+            (root / "results" / "probe_runs.jsonl.gz").write_bytes(b"")
+            r = subprocess.run(["bash", str(root / "harness" / "run_model.sh"), "sonnet-medium"],
+                               capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("gunzip -k", r.stdout)
+
+    def test_needs_a_config(self):
+        r = subprocess.run(["bash", str(self.path)], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("usage: run_model.sh CONFIG", r.stderr)
+
+
+class ShellFlags(unittest.TestCase):
+    """Every flag the two pipelines pass must be one the script accepts, or a long run dies at that step."""
+
+    def test_flags_exist(self):
+        import sys
+        helps = {}
+        for script in ("run_final.sh", "run_model.sh"):
+            text = (ROOT / "evals" / "harness" / script).read_text()
+            for py, args in re.findall(r"python3 (harness/\w+\.py)([^>;\n]*)", text):
+                if py not in helps:
+                    r = subprocess.run([sys.executable, str(C.EVALS / py), "--help"], capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    helps[py] = r.stdout
+                for flag in re.findall(r"(--[a-z][a-z-]*)", args):
+                    with self.subTest(script=script, py=py, flag=flag):
+                        self.assertRegex(helps[py], rf"{re.escape(flag)}\b")
 
 
 class Workflow(unittest.TestCase):

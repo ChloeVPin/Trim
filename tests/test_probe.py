@@ -201,6 +201,15 @@ class Batch(TempDirTestCase):
         self.assertIn("0 runs to do (4 already recorded)", log)
         self.assertEqual(len(self.rows()), 4)
 
+    def test_refuses_to_start_while_the_runs_file_is_still_gzipped(self):
+        import gzip
+        Path(str(self.out) + ".gz").write_bytes(gzip.compress(b'{"file": "x"}\n'))
+        with self.assertRaises(SystemExit) as cm:
+            self.main("--files", "daveshap-default-ci", "--arms", "original", "--trials", "1")
+        self.assertIn("gunzip -k", str(cm.exception.code))
+        self.assertEqual(self.calls, [])  # nothing was spent
+        self.assertFalse(self.out.exists())
+
     def test_trial_i_uses_trim_i_wrapping_round(self):
         for k in (1, 2):
             d = C.trim_dir("daveshap-default-ci", "haiku-high", "skill", k)

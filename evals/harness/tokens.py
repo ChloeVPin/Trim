@@ -29,6 +29,8 @@ def count(text: str, config: str) -> int:
         sp.write_text(text)
         (sbx / "cwd").mkdir()
         res = C.run_claude("Reply with OK.", config, sbx / "cwd", system_prompt_file=sp, tools="", budget=0.5, timeout=180)
+        if res.get("is_error"):  # a refused or failed run reports no tokens; never record that as a size
+            raise RuntimeError(f"measurement failed on {config}: {(res.get('error') or res.get('text') or '')[:200]}")
         u = res.get("usage", {})
         return u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
     finally:
@@ -62,14 +64,22 @@ def main() -> None:
     def work(job):
         f, config, arm, k = job
         text = C.variant_text(f, config, arm, k)
+        try:
+            n = count(text, config)
+        except RuntimeError as e:
+            return {"error": str(e)}
         return {"file": f, "config": config, "arm": arm, "k": k, "words": C.words(text), "chars": len(text),
-                "tokens": max(count(text, config) - base[config], 0)}
+                "tokens": max(n - base[config], 0)}
 
     print(f"{len(jobs)} texts to measure", flush=True)
+    failed = 0
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         for rec in pool.map(work, jobs):
+            if "error" in rec:
+                failed += 1  # not recorded, so the next run measures it again
+                continue
             C.append_jsonl(OUT, rec)
-    print("done")
+    print(f"done; {failed} measurements failed and will be retried on the next run" if failed else "done")
 
 
 if __name__ == "__main__":

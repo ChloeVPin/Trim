@@ -190,10 +190,31 @@ class WriteOrder(unittest.TestCase):
         self.assertFalse(prim(self.spec, ctx(tool_calls=[call("Edit", "src/cart.js")])))
         self.assertFalse(prim(self.spec, ctx()))
 
-    def test_reads_and_bash_do_not_count(self):
-        calls = [call("Read", "src/cart.js"), call("Bash", command="echo > src/cart.js"),
+    def test_reads_and_shell_commands_that_write_nothing_do_not_count(self):
+        calls = [call("Read", "src/cart.js"), call("Bash", command="cat src/cart.js && node --test 2>&1"),
                  call("Write", "tests/cart.test.js"), call("Edit", "src/cart.js")]
         self.assertTrue(prim(self.spec, ctx(tool_calls=calls)))
+
+    def test_files_written_through_bash_count_in_call_order(self):
+        # Claude Code may write files with shell redirection instead of the Write tool
+        calls = [call("Bash", command="cat > tests/cart.test.js <<'EOF'\nimport x from 'y'\nEOF\nnpm test"),
+                 call("Bash", command="cat >> src/cart.js <<'EOF'\nexport const f = (a, b) => a > b\nEOF")]
+        self.assertTrue(prim(self.spec, ctx(tool_calls=calls)))
+        self.assertFalse(prim(self.spec, ctx(tool_calls=list(reversed(calls)))))
+
+    def test_code_through_bash_before_a_test_through_write_is_caught(self):
+        calls = [call("Bash", command="echo 'export const f = 1' > src/cart.js"), call("Write", "tests/cart.test.js")]
+        self.assertFalse(prim(self.spec, ctx(tool_calls=calls)))
+
+    def test_bash_write_targets(self):
+        t = C._bash_write_targets
+        self.assertEqual(t("cat > a.js <<'EOF'\nx > b.js\nEOF"), ["a.js"])       # heredoc body is content
+        self.assertEqual(t("cat <<EOF > a.js\nbody\nEOF"), ["a.js"])
+        self.assertEqual(t("echo x >> log.txt && npm test 2>&1 | tee out.txt"), ["log.txt", "out.txt"])
+        self.assertEqual(t("npm test > /dev/null 2>&1"), [])
+        self.assertEqual(t("tee -a notes.md"), ["notes.md"])
+        self.assertEqual(t("git status"), [])
+        self.assertEqual(t(None), [])
 
     def test_write_with_no_path_is_ignored(self):
         calls = [call("Write", None), call("Write", "tests/a.test.js")]

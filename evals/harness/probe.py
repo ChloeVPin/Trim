@@ -115,7 +115,11 @@ def main() -> None:
     args = ap.parse_args()
 
     out = Path(args.out)
-    files = C.corpus_ids(args.files) if args.files in ("dev", "heldout", "all") else args.files.split(",")
+    gz = Path(str(out) + ".gz")
+    if not out.exists() and gz.exists():
+        sys.exit(f"{out.name} is stored gzipped. Run `gunzip -k {gz}` first: new runs go in the plain file, "
+                 f"which would otherwise hide every recorded run")
+    files =C.corpus_ids(args.files) if args.files in ("dev", "heldout", "all") else args.files.split(",")
     arms = args.arms.split(",")
     configs = args.configs.split(",")
     only = set(filter(None, args.tasks.split(",")))

@@ -31,6 +31,11 @@ class Count(TempDirTestCase):
         self.assertEqual(seen["tools"], "")
         self.assertEqual(seen["prompt"], "Reply with OK.")
 
+    def test_a_failed_run_is_an_error_not_a_size_of_zero(self):
+        with mock.patch.object(C, "run_claude", return_value=record("", is_error=True, limit_hit=True, usage={})):
+            with self.assertRaisesRegex(RuntimeError, "measurement failed"):
+                TK.count("x", "haiku-high")
+
     def test_missing_usage_counts_as_zero(self):
         with mock.patch.object(C, "run_claude", return_value=record("", usage={})):
             self.assertEqual(TK.count("x", "haiku-high"), 0)
@@ -71,6 +76,28 @@ class Main(TempDirTestCase):
         n = len(self.sizes)
         self.main("--arms", "original,skill")
         self.assertEqual(len(self.sizes), n)  # nothing measured twice, baseline included
+
+    def test_failed_measurements_are_not_recorded(self):
+        def run(prompt, config, cwd, **kw):
+            text = kw["system_prompt_file"].read_text()
+            if text == "x":
+                return record("OK", usage=usage(100))
+            return record("", is_error=True, error="usage limit reached", usage={})
+        buf = io.StringIO()
+        with mock.patch.object(C, "run_claude", side_effect=run), \
+                mock.patch.object(sys, "argv", ["tokens.py", "--files", FILE, "--configs", "haiku-high",
+                                                "--arms", "original"]), redirect_stdout(buf):
+            TK.main()
+        self.assertEqual([r["arm"] for r in C.read_jsonl(self.out)], ["-"])  # only the baseline
+        self.assertIn("1 measurements failed", buf.getvalue())
+
+    def test_a_failed_baseline_stops_before_anything_is_recorded(self):
+        with mock.patch.object(C, "run_claude", return_value=record("", is_error=True, usage={})), \
+                mock.patch.object(sys, "argv", ["tokens.py", "--files", FILE, "--configs", "haiku-high",
+                                                "--arms", "original"]), redirect_stdout(io.StringIO()):
+            with self.assertRaises(RuntimeError):
+                TK.main()
+        self.assertEqual(C.read_jsonl(self.out), [])
 
     def test_net_size_is_never_negative(self):
         def run(prompt, config, cwd, **kw):
