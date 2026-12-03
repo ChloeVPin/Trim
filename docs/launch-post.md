@@ -30,7 +30,7 @@ It proposes; you approve. The report gives the size before and after, each chang
 
 | | Haiku: words cut | Haiku: behaviours kept | Opus: words cut | Opus: behaviours kept |
 |---|---|---|---|---|
-| Original file | | 188/195 | | 175/177 |
+| Original file | | 188/195 | | 176/177 |
 | One-line request | 53% | 175/195 | 61% | 157/166 |
 | trim | 32% | 187/195 | 40% | 162/166 |
 

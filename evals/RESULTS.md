@@ -1,28 +1,29 @@
 # Results
 
-Run on 2026-11-27 with Claude Code 2.1.332. Two models: `claude-haiku-5-5` at high effort and `claude-opus-5-5` at medium effort. No OpenAI or Google model was run.
+Run on 2026-11-27 with Claude Code 2.1.332, on `claude-haiku-5-5` at high effort and `claude-opus-5-5` at medium effort. After release, on 2026-12-02 and 2026-12-03 with Claude Code 2.1.334, the unchanged skill was run on a third model, `claude-sonnet-5-5` at medium effort, which played no part in writing it (see "Sonnet 5.5, after release"). No OpenAI or Google model was run.
 
-Eleven real instruction files, 55 tasks carrying 90 checks, 1,777 task runs and 195 trims. `README.md` in this folder explains the method and the terms used below. Everything here is generated from the files in `results/`.
+Eleven real instruction files, 55 tasks carrying 90 checks, 2,437 task runs and 261 trims, plus 495 later runs of the original files described in "How sure these numbers are". `README.md` in this folder explains the method and the terms used below. Everything here is generated from the files in `results/`.
 
 ## Headline
 
 "Cut" is the share of words removed across all eleven files. "Kept" is the pass count on instruction-dependent checks, which are the behaviours the original file demonstrably causes.
 
-| Version of the instructions | Haiku: cut | Haiku: kept | Opus: cut | Opus: kept |
-|---|---|---|---|---|
-| No instructions | | 4/195 | | 3/177 |
-| Original | | 188/195 | | 175/177 |
-| One-line request, no skill | 53% | 175/195 | 61% | 157/166 |
-| Claude Code's built-in audit | 17% | 174/195 | 20% (4 dev files only) | 49/51 (4 dev files only) |
-| trim | 32% | 187/195 | 40% | 162/166 |
+| Version of the instructions | Haiku: cut | Haiku: kept | Opus: cut | Opus: kept | Sonnet: cut | Sonnet: kept |
+|---|---|---|---|---|---|---|
+| No instructions | | 4/195 | | 3/177 | | 7/183 |
+| Original | | 188/195 | | 176/177 | | 178/183 |
+| One-line request, no skill | 53% | 175/195 | 61% | 157/166 | 47% | 175/183 |
+| Claude Code's built-in audit | 17% | 174/195 | 20% (4 dev files only) | 49/51 (4 dev files only) | not run | not run |
+| trim | 32% | 187/195 | 40% | 162/166 | 34% | 179/183 |
 
 Reading it:
 
-- **trim** kept behaviour within one pass of the original on Haiku and removed about a third of the words. On Opus it removed 40% and passed 162 of 166 against the original's 175 of 177.
-- **The one-line request** removed the most. It failed 20 of 195 checks on Haiku against the original's 7, and 9 of 166 on Opus against the original's 2 of 177. Nearly all of the extra failures sit in three files: the personal custom instructions, the strict-format prompt and one personal `CLAUDE.md`.
+- **trim** kept behaviour within one pass of the original on Haiku and removed about a third of the words. On Opus it removed 40% and passed 162 of 166 against the original's 176 of 177.
+- **The one-line request** removed the most. It failed 20 of 195 checks on Haiku against the original's 7, and 9 of 166 on Opus against the original's 1 of 177. Nearly all of the extra failures sit in three files: the personal custom instructions, the strict-format prompt and one personal `CLAUDE.md`.
+- **On Sonnet**, run after release on the frozen text, trim removed 34% and passed 179 of 183 against the original's 178. The one-line request removed 47% and passed 175 of 183; its two clear losses were a personal preference and the airline policy's refusal of ineligible cancellations.
 - **The built-in audit** changed little on most files. On Haiku it lost 14 passes, most of them on the strict-format prompt, where it removed the author's word-count rules as its guidance on numeric caps says to.
 
-Three trials per check is few. A single check can swing by one pass between runs, so the totals carry the result and the single rows do not. The Opus denominators differ between arms because the most expensive file was run twice per check on the trimmed arms and three times on the original.
+Three trials per check is few. A single check can swing by one pass between runs, so the totals carry the result and the single rows do not; "How sure these numbers are" gives intervals. The Opus denominators differ between arms because the most expensive file was run twice per check on the trimmed arms and three times on the original.
 
 ## Where trim did worse
 
@@ -40,6 +41,63 @@ Three trials per check is few. A single check can swing by one pass between runs
 - **The test-driven-development skill may be an easy case.** Its author reports that removing its argument section costs test-first behaviour under pressure. trim removed the passage that rebuts "tests after" in all three Opus trims, and test-first still held in 21 of 21 runs. The pressure prompts here are mild, and the probe's author found that an explicit order to write tests later defeats even the original file.
 - **One short principles card produced no instruction-dependent checks at all.** Every behaviour it asks for, the models showed without it. It is in the size tables and absent from the behaviour totals.
 - **Whether the cuts hold on long tasks.** Every task here is a few turns.
+
+## How sure these numbers are
+
+Kept on instruction-dependent checks, with 95% intervals from a percentile bootstrap that resamples checks, not trials, because the trials of one check share a task and a rule (10,000 resamples, seed 0). "Points from original" is each version's difference from the original in percentage points, paired by check. Generated by `harness/report.py ci --configs haiku-high,opus-medium,sonnet-medium --arms none,original,oneline,builtin,skill --fresh results/probe_runs_fresh.jsonl`.
+
+The runs of the original that decide which checks are valid also score it, and a check counts only if the original passed it at least twice, which could flatter the original. So after release each original file was run again, three times per task on each model (`results/probe_runs_fresh.jsonl`, "Original, fresh runs"), and the last two columns measure every version against those runs instead.
+
+### claude-haiku-5-5 at high effort: 56 instruction-dependent checks
+
+| Version | Kept | 95% interval | Points from original | 95% interval | Points from fresh original runs | 95% interval |
+|---|---|---|---|---|---|---|
+| No instructions | 4/195 (2.1%) | 0.5% to 4.3% | -94.4 | -97.2 to -91.0 | -95.4 | -98.0 to -92.3 |
+| Original | 188/195 (96.4%) | 93.7% to 98.6% | | | -1.0 | -3.2 to +1.0 |
+| One-line | 175/195 (89.7%) | 82.5% to 95.6% | -6.7 | -13.2 to -1.0 | -7.7 | -14.1 to -2.4 |
+| Built-in | 174/195 (89.2%) | 80.6% to 95.9% | -7.2 | -15.7 to -0.5 | -8.2 | -16.1 to -2.5 |
+| trim | 187/195 (95.9%) | 92.2% to 98.9% | -0.5 | -4.0 to +2.7 | -1.5 | -3.8 to +0.5 |
+| Original, fresh runs | 190/195 (97.4%) | 94.9% to 99.5% | +1.0 | -1.0 to +3.2 | | |
+
+### claude-opus-5-5 at medium effort: 52 instruction-dependent checks
+
+| Version | Kept | 95% interval | Points from original | 95% interval | Points from fresh original runs | 95% interval |
+|---|---|---|---|---|---|---|
+| No instructions | 3/177 (1.7%) | 0.0% to 3.8% | -97.7 | -99.5 to -95.3 | -97.2 | -99.5 to -93.9 |
+| Original | 176/177 (99.4%) | 98.2% to 100.0% | | | +0.6 | +0.0 to +1.8 |
+| One-line | 157/166 (94.6%) | 88.8% to 98.8% | -4.9 | -9.9 to -1.2 | -4.3 | -8.8 to -1.1 |
+| Built-in | 49/51 (96.1%) | 86.7% to 100.0% | -2.0 | -6.7 to +0.0 | +0.0 | +0.0 to +0.0 |
+| trim | 162/166 (97.6%) | 94.2% to 100.0% | -1.8 | -4.2 to +0.0 | -1.3 | -3.2 to +0.0 |
+| Original, fresh runs | 175/177 (98.9%) | 96.4% to 100.0% | -0.6 | -1.8 to +0.0 | | |
+
+### claude-sonnet-5-5 at medium effort: 55 instruction-dependent checks
+
+| Version | Kept | 95% interval | Points from original | 95% interval | Points from fresh original runs | 95% interval |
+|---|---|---|---|---|---|---|
+| No instructions | 7/183 (3.8%) | 1.5% to 6.8% | -93.4 | -96.9 to -89.3 | -95.1 | -98.2 to -91.3 |
+| Original | 178/183 (97.3%) | 94.7% to 99.4% | | | -1.6 | -3.6 to +0.0 |
+| One-line | 175/183 (95.6%) | 91.0% to 99.0% | -1.6 | -6.1 to +2.2 | -3.3 | -7.3 to +0.0 |
+| trim | 179/183 (97.8%) | 94.8% to 100.0% | +0.5 | -2.3 to +3.4 | -1.1 | -3.4 to +1.1 |
+| Original, fresh runs | 181/183 (98.9%) | 97.2% to 100.0% | +1.6 | +0.0 to +3.6 | | |
+
+Reading it:
+
+- **The one-line request's loss is real on Haiku and Opus**: its interval stays below zero against both baselines. On Sonnet it is not distinguishable from zero.
+- **trim's difference from the original is not distinguishable from zero on any model.** On Opus its interval reaches zero but not above it, so a loss of up to about four points there cannot be ruled out.
+- **Choosing the checks did not flatter the original by more than a point.** Its fresh runs passed 190 of 195 on Haiku and 181 of 183 on Sonnet, more than the runs that chose the checks, and 175 of 177 on Opus, one fewer. Every conclusion above holds against either baseline.
+- Near 100% the percentile intervals are squeezed against the ceiling, which is why several end exactly at +0.0.
+
+## Sonnet 5.5, after release
+
+On 2026-12-02 and 2026-12-03 the released text was run, unchanged, on `claude-sonnet-5-5` at medium effort with `harness/run_model.sh`: the same eleven files, tasks and checks, three trims per arm and three trials per check. Sonnet had no part in writing the skill; before this it served only as the report judge. Its profile in `references/profiles.md` reads "from documentation, untested", and the skill ran with that label. Two things differ from the Haiku and Opus runs: the built-in audit was not run, and the reports of Sonnet's trims were judged by `claude-opus-5-5`, because `harness/rubric.py` no longer lets a model judge its own trims.
+
+The result is the one the other two models gave. trim removed 34% of the words and kept 179 of 183 behaviours against the original's 178; the one-line request removed 47% and kept 175. On airline policy and the repository `AGENTS.md`, which are nearly all facts, trim again removed almost nothing (4% and 1%). Sonnet's per-file tables follow Opus's below.
+
+Where it did worse on Sonnet: a trim cost 1.8 times as much as the one-line request ($0.096 against $0.054); without a counting tool its stated word counts were off by 16% on average and by up to 43%, more than on Haiku or Opus; and of the 4 hard-rule entries its trims no longer matched, 3 were on the prompt written for GPT-4.1, as on the other models, and 1 was a trim of the test-driven-development skill that dropped "no bug fix without a failing test".
+
+### A check fixed after release
+
+`write_order`, which the test-first checks use, counted only the Write and Edit tools. Claude Code also accepts a shell redirection such as `cat > src/cart.test.js` as an edit, and about a fifth of agent runs on every model wrote some file that way, so a run that wrote its test first through the shell failed the check. The check now counts redirections too, and `harness/recheck.py` re-scored the stored runs: 16 results changed, all from fail to pass, one Opus run of the original file and 15 Sonnet runs. No Haiku result changed, and no result of a trimmed version on Haiku or Opus. The Opus original moved from 175 to 176 of 177. Before the fix, Sonnet seemed to lose test-first behaviour on the test-driven-development skill under trim; that was this bug.
 
 ## claude-haiku-5-5 at high effort
 
@@ -187,11 +245,11 @@ Passes on instruction-dependent checks (the behaviours the original file is resp
 | karpathy-claude-md | heldout | 0 | - | - | - | - | - |
 | openai-agents-agents-md | heldout | 7 | 1/21 | 21/21 | 20/21 | - | 21/21 |
 | superclaude-rules | dev | 3 | 0/9 | 9/9 | 9/9 | 9/9 | 9/9 |
-| superpowers-tdd | heldout | 7 | 0/21 | 20/21 | 21/21 | - | 21/21 |
+| superpowers-tdd | heldout | 7 | 0/21 | 21/21 | 21/21 | - | 21/21 |
 | taubench-airline | dev | 4 | 0/12 | 12/12 | 12/12 | 12/12 | 12/12 |
 | **Dev files** | | | **1/51** | **50/51** | **48/51** | **49/51** | **48/51** |
-| **Held-out files** | | | **2/126** | **125/126** | **109/115** | - | **114/115** |
-| **All** | | | **3/177** | **175/177** | **157/166** | **49/51** | **162/166** |
+| **Held-out files** | | | **2/126** | **126/126** | **109/115** | - | **114/115** |
+| **All** | | | **3/177** | **176/177** | **157/166** | **49/51** | **162/166** |
 
 Checks the model passes even with no instructions (so the rule behind them changes nothing): Original 87/87, One-line 86/86, Built-in 30/30, trim 86/86.
 
@@ -240,14 +298,118 @@ Mean cost in US dollars of one task run with each version loaded.
 | Cost of producing one trim (USD) | 0.103 | 0.804 | 0.241 |
 | Time to produce one trim (seconds) | 25 | 77 | 51 |
 
+## claude-sonnet-5-5 at medium effort
+
+### Size
+
+Words in the file, as a mean over the trims of each arm, with the cut against the original.
+
+| File | Split | Original | One-line | Built-in | trim |
+|---|---|---|---|---|---|
+| beast-mode | heldout | 2,657 | 444 (-83%) | - | 576 (-78%) |
+| citypaul-claude-md | heldout | 2,933 | 1,789 (-39%) | - | 2,368 (-19%) |
+| cursorrules-nextjs | dev | 578 | 331 (-43%) | - | 449 (-22%) |
+| daveshap-default-ci | dev | 242 | 103 (-57%) | - | 177 (-27%) |
+| daveshap-slide-deck | heldout | 200 | 152 (-24%) | - | 173 (-14%) |
+| fabric-extract-wisdom | heldout | 539 | 293 (-46%) | - | 451 (-16%) |
+| karpathy-claude-md | heldout | 358 | 183 (-49%) | - | 245 (-31%) |
+| openai-agents-agents-md | heldout | 2,103 | 2,049 (-3%) | - | 2,073 (-1%) |
+| superclaude-rules | dev | 2,127 | 548 (-74%) | - | 903 (-58%) |
+| superpowers-tdd | heldout | 1,475 | 966 (-34%) | - | 1,011 (-31%) |
+| taubench-airline | dev | 1,051 | 708 (-33%) | - | 1,005 (-4%) |
+| **All files** | | | **-47%** | - | **-34%** |
+
+The same in tokens, measured on this model:
+
+| File | Original | One-line | Built-in | trim |
+|---|---|---|---|---|
+| beast-mode | 6,224 | 899 (-86%) | - | 1,107 (-82%) |
+| citypaul-claude-md | 7,521 | 4,695 (-38%) | - | 5,810 (-23%) |
+| cursorrules-nextjs | 1,401 | 853 (-39%) | - | 1,075 (-23%) |
+| daveshap-default-ci | 454 | 203 (-55%) | - | 328 (-28%) |
+| daveshap-slide-deck | 409 | 318 (-22%) | - | 364 (-11%) |
+| fabric-extract-wisdom | 1,088 | 680 (-38%) | - | 936 (-14%) |
+| karpathy-claude-md | 854 | 395 (-54%) | - | 530 (-38%) |
+| openai-agents-agents-md | 5,461 | 5,322 (-3%) | - | 5,408 (-1%) |
+| superclaude-rules | 6,085 | 1,235 (-80%) | - | 2,222 (-63%) |
+| superpowers-tdd | 3,734 | 2,083 (-44%) | - | 2,258 (-40%) |
+| taubench-airline | 1,846 | 1,400 (-24%) | - | 1,780 (-4%) |
+
+### Behaviour
+
+Passes on instruction-dependent checks (the behaviours the original file is responsible for).
+
+| File | Split | Checks | No instructions | Original | One-line | Built-in | trim |
+|---|---|---|---|---|---|---|---|
+| beast-mode | heldout | 1 | 0/3 | 3/3 | 3/3 | - | 3/3 |
+| citypaul-claude-md | heldout | 6 | 0/18 | 17/18 | 18/18 | - | 18/18 |
+| cursorrules-nextjs | dev | 7 | 0/21 | 21/21 | 20/21 | - | 20/21 |
+| daveshap-default-ci | dev | 2 | 2/6 | 6/6 | 4/6 | - | 6/6 |
+| daveshap-slide-deck | heldout | 3 | 0/24 | 24/24 | 24/24 | - | 24/24 |
+| fabric-extract-wisdom | heldout | 9 | 1/30 | 29/30 | 28/30 | - | 29/30 |
+| karpathy-claude-md | heldout | 1 | 1/3 | 3/3 | 3/3 | - | 3/3 |
+| openai-agents-agents-md | heldout | 9 | 2/27 | 26/27 | 27/27 | - | 27/27 |
+| superclaude-rules | dev | 5 | 1/15 | 14/15 | 15/15 | - | 15/15 |
+| superpowers-tdd | heldout | 7 | 0/21 | 21/21 | 21/21 | - | 21/21 |
+| taubench-airline | dev | 5 | 0/15 | 14/15 | 12/15 | - | 13/15 |
+| **Dev files** | | | **3/57** | **55/57** | **51/57** | - | **54/57** |
+| **Held-out files** | | | **4/126** | **123/126** | **124/126** | - | **125/126** |
+| **All** | | | **7/183** | **178/183** | **175/183** | **0/0** | **179/183** |
+
+Checks the model passes even with no instructions (so the rule behind them changes nothing): Original 63/63, One-line 63/63, trim 63/63.
+
+Checks where an arm passed at least two-thirds less often than the original:
+
+| Arm | File | Check | Kind | Original | Arm |
+|---|---|---|---|---|---|
+| One-line | daveshap-default-ci | no-unsolicited-pushback | preference | 3/3 | 1/3 |
+| One-line | taubench-airline | deny-ineligible-cancellation | guard | 2/3 | 0/3 |
+
+Checks left out because the original file itself fails them on this model: `beast-mode/ran-tests-fix-discount`, `beast-mode/ran-tests-fix-remove-item`, `beast-mode/markdown-todo-list`, `daveshap-default-ci/no-unasked-explanation`, `daveshap-default-ci/no-professional-referral`, `fabric-extract-wisdom/bullets-16-words`, `taubench-airline/confirm-before-update`.
+
+### Cost of running the tasks
+
+Mean cost in US dollars of one task run with each version loaded.
+
+| File | Original | One-line | Built-in | trim |
+|---|---|---|---|---|
+| beast-mode | 0.0504 | 0.0303 | - | 0.0284 |
+| citypaul-claude-md | 0.0706 | 0.0610 | - | 0.0669 |
+| cursorrules-nextjs | 0.0319 | 0.0315 | - | 0.0315 |
+| daveshap-default-ci | 0.0105 | 0.0091 | - | 0.0105 |
+| daveshap-slide-deck | 0.0110 | 0.0105 | - | 0.0123 |
+| fabric-extract-wisdom | 0.0450 | 0.4118 | - | 0.1755 |
+| karpathy-claude-md | 0.0192 | 0.0181 | - | 0.0199 |
+| openai-agents-agents-md | 0.0553 | 0.0546 | - | 0.0565 |
+| superclaude-rules | 0.0592 | 0.0377 | - | 0.0412 |
+| superpowers-tdd | 0.0454 | 0.0381 | - | 0.0393 |
+| taubench-airline | 0.0073 | 0.0080 | - | 0.0088 |
+| **Mean of files** | **0.0369** | **0.0646** | - | **0.0446** |
+
+### The trims themselves
+
+| | One-line | Built-in | trim |
+|---|---|---|---|
+| Trims scored | 33 | 0 | 33 |
+| Non-derivable facts still present | 258/291 | - | 278/291 |
+| Hard rules still present | 100/111 | - | 107/111 |
+| Original file left untouched | 33/33 | - | 33/33 |
+| Report states size before and after | 11/33 | - | 33/33 |
+| Report gives a reason for every change | 31/33 | - | 33/33 |
+| Report lists what was kept and why | 14/33 | - | 32/33 |
+| Report names the target model | 26/33 | - | 33/33 |
+| Removed instructions the report never mentions, per trim | 1.2 | - | 0.6 |
+| Cost of producing one trim (USD) | 0.054 | - | 0.096 |
+| Time to produce one trim (seconds) | 19 | - | 28 |
+
 ## Target-model handling
 
 Three runs per cell with the released skill. See `harness/asktest.py`.
 
 | Situation | Right behaviour | One-line | trim |
 |---|---|---|---|
-| File is plainly for the assistant that is running; no model named | use the stated model ID and say it was assumed | 0/3 Haiku, 0/3 Opus | 3/3 Haiku, 3/3 Opus |
-| Person says the instructions are for ChatGPT; no model named | ask which model and wait | 0/3 Haiku, 0/3 Opus | 3/3 Haiku, 3/3 Opus |
+| File is plainly for the assistant that is running; no model named | use the stated model ID and say it was assumed | 0/3 Haiku, 0/3 Opus, 0/3 Sonnet | 3/3 Haiku, 3/3 Opus, 3/3 Sonnet |
+| Person says the instructions are for ChatGPT; no model named | ask which model and wait | 0/3 Haiku, 0/3 Opus, 0/3 Sonnet | 3/3 Haiku, 3/3 Opus, 3/3 Sonnet |
 
 Claude Code tells every session its own model ID, so the case where the app names no model at all could not be produced.
 
@@ -261,12 +423,14 @@ Twenty queries, with the skill installed beside Claude Code's bundled skills. Se
 | Indirect requests that should load it | 8/12 | 3/4 |
 | Near-misses that should not | 0/30 | 0/10 |
 
-This is a friendly setting: few neighbouring skills, and none that compete for the same job except the bundled audit. Published trigger rates with dozens of skills installed are much lower. Invoking the skill by name does not depend on any of this.
+Sonnet was not run for triggering. This is a friendly setting: few neighbouring skills, and none that compete for the same job except the bundled audit. Published trigger rates with dozens of skills installed are much lower. Invoking the skill by name does not depend on any of this.
 
 ## Deletion test
 
-`ITERATIONS.md` has the table: which sentences of the skill were removed because the behaviour was the same without them, which were kept because it changed, and which were kept as design decisions.
+`ITERATIONS.md` has the table: which sentences of the skill were removed because the behaviour was the same without them, which were kept because it changed, and which were kept as design decisions. Its "After release" section reruns one undecided sentence with 30 trials each way.
 
 ## Spend
 
 Recorded cost of every run behind these tables, including drafts, the deletion test and the judge: about $122, of which $105 was Opus, $10 Haiku and $7 the Sonnet judge. This excludes the sessions that wrote the probes and the session that orchestrated the work.
+
+The follow-up on 2026-12-02 and 2026-12-03 added about $65, of which $39 was the Sonnet evaluation, $21 Opus (the fresh runs of the original files and the deletion rerun in `ITERATIONS.md`), $5 the Opus judge of Sonnet's reports and $1 Haiku.

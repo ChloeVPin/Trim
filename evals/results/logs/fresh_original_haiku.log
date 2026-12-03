@@ -1,0 +1,19 @@
+165 runs to do (0 already recorded)
+[10/165] spent=$0.05 errors=0 eta=21.9min
+[20/165] spent=$0.14 errors=0 eta=21.7min
+[30/165] spent=$0.21 errors=0 eta=19.3min
+[40/165] spent=$0.27 errors=0 eta=18.0min
+[50/165] spent=$0.32 errors=0 eta=16.0min
+[60/165] spent=$0.33 errors=0 eta=12.6min
+[70/165] spent=$0.34 errors=0 eta=10.3min
+[80/165] spent=$0.44 errors=0 eta=14.6min
+[90/165] spent=$0.74 errors=0 eta=18.1min
+[100/165] spent=$0.81 errors=0 eta=15.4min
+[110/165] spent=$0.90 errors=0 eta=12.8min
+[120/165] spent=$1.01 errors=0 eta=10.1min
+[130/165] spent=$1.07 errors=0 eta=7.5min
+[140/165] spent=$1.11 errors=0 eta=5.1min
+[150/165] spent=$1.13 errors=0 eta=2.9min
+[160/165] spent=$1.14 errors=0 eta=0.9min
+[165/165] spent=$1.14 errors=0 eta=0.0min
+done: 165 runs, $1.14, 0 errors, 29.6 min

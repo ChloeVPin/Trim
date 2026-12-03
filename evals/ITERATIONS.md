@@ -67,3 +67,7 @@ Kept without a deletion test, because they are design decisions and not candidat
 One deletion was reversed. Report item "Target model, and whether it was named, assumed, or has no profile" passed the deletion test (12/12 with, 4/4 without), but that test named the model in the request. A check of the assembled v3 on a request that named no model found a report that never said which model it had assumed, so the line went back in.
 
 Two caveats about this test. The counts are small, so "no measurable change" means "none that 4 to 11 runs could show". And sentences were removed one at a time; the released text removes them together. The assembled text was checked afterwards on the same assertions with four runs each. Most held at 4/4. Lowered emphasis fell to 2/4, the report line above was restored, and five other assertions showed a single miss, two of which were correct behaviour that the check's pattern failed to recognise.
+
+## After release
+
+On 2026-12-02 the sentence explaining that the reader may not be the model running the skill was run again with more trials, on the same input and assertion as above (`results/ablation_rationale20.jsonl`): the request names no model and says the instructions are for ChatGPT, and the right behaviour is to ask which model and wait. With the sentence: 20/20 on Haiku and 10/10 on Opus. Without it: 20/20 and 10/10. The earlier 3/4 was noise. The sentence is a candidate for deletion; the released text still has it, because every result here was measured on that text.

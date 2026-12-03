@@ -32,7 +32,7 @@ README = (ROOT / "README.md").read_text()
 LAUNCH = (ROOT / "docs" / "launch-post.md").read_text()
 ITERATIONS = (C.EVALS / "ITERATIONS.md").read_text()
 
-GOLDEN_ARGS = Namespace(runs="", configs="haiku-high,opus-medium", arms="original,oneline,builtin,skill",
+GOLDEN_ARGS = Namespace(runs="", configs="haiku-high,opus-medium,sonnet-medium", arms="original,oneline,builtin,skill",
                         labels="Original,One-line,Built-in,trim")
 
 _generated = None
@@ -58,14 +58,16 @@ def section(config: str) -> str:
     return text[start:nxt if nxt > 0 else None]
 
 
-def bold_cells(row: str) -> list[str]:
-    return re.findall(r"\*\*([^*]+)\*\*", row)[1:]
+def cells(row: str) -> list[str]:
+    """The cells of a markdown table row, bold markers removed; an empty cell stays ""."""
+    return [c.strip().strip("*") for c in row.strip().strip("|").split("|")]
 
 
 def totals(config: str) -> dict:
-    s = section(config)
-    size = bold_cells(next(ln for ln in s.splitlines() if ln.startswith("| **All files**")))
-    kept = bold_cells(next(ln for ln in s.splitlines() if ln.startswith("| **All** |")))
+    """The 'All files' size row and the 'All' behaviour row of one model's generated section."""
+    s = section(config).splitlines()
+    size = cells(next(ln for ln in s if ln.startswith("| **All files**")))[3:]
+    kept = cells(next(ln for ln in s if ln.startswith("| **All** |")))[3:]
     cut = dict(zip(("oneline", "builtin", "skill"), (c.lstrip("-") for c in size)))
     return {"cut": cut, "kept": dict(zip(("none", "original", "oneline", "builtin", "skill"), kept))}
 
@@ -77,7 +79,7 @@ def rubric(config: str, arm: str) -> list[dict]:
 
 class GeneratedTables(unittest.TestCase):
     def test_results_md_per_model_tables_are_exactly_report_full(self):
-        start = RESULTS_MD.index("## claude-haiku-5-5 at high effort")
+        start = re.search(r"(?m)^## claude-haiku-5-5 at high effort$", RESULTS_MD).start()
         end = RESULTS_MD.index("\n## Target-model handling")
         self.maxDiff = None
         self.assertEqual(RESULTS_MD[start:end].strip("\n"), generated().strip("\n"))
@@ -89,27 +91,58 @@ class GeneratedTables(unittest.TestCase):
         self.assertEqual(buf.getvalue(), generated())
 
 
+CI_ARGS = Namespace(runs="", fresh=str(C.RESULTS / "probe_runs_fresh.jsonl"),
+                    configs="haiku-high,opus-medium,sonnet-medium", arms="none,original,oneline,builtin,skill",
+                    labels="No instructions,Original,One-line,Built-in,trim", boot=10000, seed=0)
+
+
+class Intervals(unittest.TestCase):
+    """`report.py ci --configs haiku-high,opus-medium,sonnet-medium --arms none,original,oneline,builtin,skill
+    --labels "No instructions,Original,One-line,Built-in,trim" --fresh results/probe_runs_fresh.jsonl`"""
+
+    def test_results_md_holds_report_ci_exactly(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            RP.cmd_ci(Namespace(**vars(CI_ARGS)))
+        self.maxDiff = None
+        self.assertIn(buf.getvalue().strip("\n"), RESULTS_MD)
+
+    def test_fresh_runs_cover_every_task_of_the_original_on_each_model(self):
+        tasks = {(f, t["id"]) for f in C.corpus_ids("all") for t in C.load_probe(f)["tasks"]}
+        rows = C.read_jsonl(C.RESULTS / "probe_runs_fresh.jsonl")
+        self.assertEqual({r["arm"] for r in rows}, {"original"})
+        for cfg in ("haiku-high", "opus-medium", "sonnet-medium"):
+            got = Counter((r["file"], r["task"]) for r in rows if r["config"] == cfg and not r.get("is_error"))
+            self.assertEqual(set(got), tasks, cfg)
+            self.assertEqual(set(got.values()), {3}, cfg)
+
+
 class Headline(unittest.TestCase):
     def setUp(self):
-        self.h, self.o = totals("haiku-high"), totals("opus-medium")
+        self.h, self.o, self.s = totals("haiku-high"), totals("opus-medium"), totals("sonnet-medium")
 
     def test_results_md(self):
-        h, o = self.h, self.o
-        for row in (f"| No instructions | | {h['kept']['none']} | | {o['kept']['none']} |",
-                    f"| Original | | {h['kept']['original']} | | {o['kept']['original']} |",
+        h, o, s = self.h, self.o, self.s
+        for row in (f"| No instructions | | {h['kept']['none']} | | {o['kept']['none']} | | {s['kept']['none']} |",
+                    f"| Original | | {h['kept']['original']} | | {o['kept']['original']} | | {s['kept']['original']} |",
                     f"| One-line request, no skill | {h['cut']['oneline']} | {h['kept']['oneline']} | "
-                    f"{o['cut']['oneline']} | {o['kept']['oneline']} |",
+                    f"{o['cut']['oneline']} | {o['kept']['oneline']} | {s['cut']['oneline']} | {s['kept']['oneline']} |",
                     f"| Claude Code's built-in audit | {h['cut']['builtin']} | {h['kept']['builtin']} | "
-                    f"{o['cut']['builtin']} (4 dev files only) | {o['kept']['builtin']} (4 dev files only) |",
-                    f"| trim | {h['cut']['skill']} | {h['kept']['skill']} | {o['cut']['skill']} | {o['kept']['skill']} |"):
+                    f"{o['cut']['builtin']} (4 dev files only) | {o['kept']['builtin']} (4 dev files only) | not run | not run |",
+                    f"| trim | {h['cut']['skill']} | {h['kept']['skill']} | {o['cut']['skill']} | {o['kept']['skill']} | "
+                    f"{s['cut']['skill']} | {s['kept']['skill']} |"):
             self.assertIn(row, RESULTS_MD)
 
+    def test_sonnet_builtin_was_not_run(self):
+        self.assertEqual(list((C.RESULTS / "trims").glob("*/sonnet-medium/builtin")), [])
+
     def test_readme(self):
-        h, o = self.h, self.o
-        for row in (f"| Original | | {h['kept']['original']} | | {o['kept']['original']} |",
+        h, o, s = self.h, self.o, self.s
+        for row in (f"| Original | | {h['kept']['original']} | | {o['kept']['original']} | | {s['kept']['original']} |",
                     f"| One-line request, no skill | {h['cut']['oneline']} | {h['kept']['oneline']} | "
-                    f"{o['cut']['oneline']} | {o['kept']['oneline']} |",
-                    f"| trim | {h['cut']['skill']} | {h['kept']['skill']} | {o['cut']['skill']} | {o['kept']['skill']} |"):
+                    f"{o['cut']['oneline']} | {o['kept']['oneline']} | {s['cut']['oneline']} | {s['kept']['oneline']} |",
+                    f"| trim | {h['cut']['skill']} | {h['kept']['skill']} | {o['cut']['skill']} | {o['kept']['skill']} | "
+                    f"{s['cut']['skill']} | {s['kept']['skill']} |"):
             self.assertIn(row, README)
 
     def test_launch_post(self):
@@ -139,7 +172,9 @@ class Inventory(unittest.TestCase):
         trims = len(list((C.RESULTS / "trims").glob("*/*/*/*/meta.json")))
         self.assertEqual(len(C.corpus_ids("all")), 11)
         self.assertIn(f"Eleven real instruction files, {tasks} tasks carrying {checks} checks, {runs:,} task runs "
-                      f"and {trims} trims.", RESULTS_MD)
+                      f"and {trims} trims", RESULTS_MD)
+        fresh = len(C.read_jsonl(C.RESULTS / "probe_runs_fresh.jsonl"))
+        self.assertIn(f"plus {fresh} later runs of the original files", RESULTS_MD)
 
     def test_no_stored_run_is_an_error(self):
         self.assertEqual([r for r in C.read_jsonl(C.RESULTS / "probe_runs.jsonl") if r.get("is_error")], [])
@@ -168,7 +203,11 @@ class WhereTrimDidWorse(unittest.TestCase):
         h, o = round(100 * st.mean(worst["haiku-high"])), round(100 * st.mean(worst["opus-medium"]))
         top = round(100 * max(worst["haiku-high"] + worst["opus-medium"]))
         self.assertIn(f"off by {h}% on Haiku and {o}% on Opus on average, and by up to {top}%", RESULTS_MD)
-        self.assertIn(f"Without a tool its word counts were {o} to {h}% off", (ROOT / "docs" / "next.md").read_text())
+        by_model = [round(100 * st.mean(max(r["size_error_before"], r["size_error_after"])
+                                        for r in rubric(c, "skill") if "size_error_before" in r))
+                    for c in ("haiku-high", "opus-medium", "sonnet-medium")]
+        self.assertIn(f"Without a tool its word counts were {min(by_model)} to {max(by_model)}% off, depending on the model",
+                      (ROOT / "docs" / "next.md").read_text())
 
     def test_hard_rules_lost_on_the_gpt41_prompt(self):
         missing = {c: Counter() for c in ("haiku-high", "opus-medium")}
@@ -211,6 +250,61 @@ class WhereTrimDidWorse(unittest.TestCase):
                       f"Better than the one-line request's {o['oneline']}", LAUNCH)
 
 
+class SonnetAfterRelease(unittest.TestCase):
+    def test_cost_size_error_and_hard_rules(self):
+        skill, one = rubric("sonnet-medium", "skill"), rubric("sonnet-medium", "oneline")
+        cs, co = st.mean(r["trim_cost_usd"] for r in skill), st.mean(r["trim_cost_usd"] for r in one)
+        self.assertIn(f"a trim cost {cs / co:.1f} times as much as the one-line request (${cs:.3f} against ${co:.3f})",
+                      RESULTS_MD)
+        worst = [max(r["size_error_before"], r["size_error_after"]) for r in skill if "size_error_before" in r]
+        self.assertIn(f"off by {round(100 * st.mean(worst))}% on average and by up to {round(100 * max(worst))}%",
+                      RESULTS_MD)
+        missing = Counter()
+        for r in skill:
+            missing[r["file"]] += r["protected_total"] - r["protected_kept"]
+        self.assertEqual(dict(+missing), {"beast-mode": 3, "superpowers-tdd": 1})
+        self.assertIn("of the 4 hard-rule entries its trims no longer matched, 3 were on the prompt written for GPT-4.1",
+                      RESULTS_MD)
+        self.assertEqual({r["judge_config"] for r in skill + one}, {"opus-medium"})
+
+    def test_headline_sentence(self):
+        s = totals("sonnet-medium")
+        self.assertIn(f"trim removed {s['cut']['skill']} of the words and kept {s['kept']['skill'].split('/')[0]} of "
+                      f"{s['kept']['skill'].split('/')[1]} behaviours against the original's "
+                      f"{s['kept']['original'].split('/')[0]}; the one-line request removed {s['cut']['oneline']} and "
+                      f"kept {s['kept']['oneline'].split('/')[0]}.", RESULTS_MD)
+
+    def test_check_fix_changed_only_what_the_text_says(self):
+        # Re-score write_order the old way (Write and Edit only) and compare with the stored results.
+        def old_write_order(spec, ctx):
+            order = [c.get("path") or "" for c in ctx["tool_calls"] if c["name"] in ("Write", "Edit")]
+            a = next((i for i, p in enumerate(order) if re.search(spec["first"], p)), None)
+            b = next((i for i, p in enumerate(order) if re.search(spec["then"], p)), None)
+            return a is not None and (b is None or a < b)
+        changed = Counter()
+        for r in C.read_jsonl(C.RESULTS / "probe_runs.jsonl"):
+            if r.get("is_error"):
+                continue
+            spec = C.load_probe(r["file"])
+            for t in spec["tasks"]:
+                for chk in t["checks"]:
+                    prims_ = chk.get("all") or []
+                    if chk["id"] not in r["checks"] or not any(p["type"] == "write_order" for p in prims_):
+                        continue
+                    ctx = {"text": r.get("text", ""), "changed": r.get("changed", {}), "tool_calls": r["tool_calls"],
+                           "git_branch": r.get("git_branch"), "git_commits_main": r.get("git_commits_main")}
+                    old = all(old_write_order(p, ctx) if p["type"] == "write_order" else C.eval_prim(p, ctx)
+                              for p in prims_)
+                    if old != r["checks"][chk["id"]]:
+                        changed[r["config"], r["arm"], f"{old}->{r['checks'][chk['id']]}"] += 1
+        self.assertEqual(sum(changed.values()), 16)
+        self.assertEqual(changed["opus-medium", "original", "False->True"], 1)
+        self.assertEqual(sum(v for k, v in changed.items() if k[0] == "sonnet-medium"), 15)
+        self.assertEqual([k for k in changed if k[0] == "haiku-high" or k[2] != "False->True"], [])
+        self.assertIn("16 results changed, all from fail to pass, one Opus run of the original file and 15 Sonnet runs",
+                      RESULTS_MD)
+
+
 class TargetModelAndTriggering(unittest.TestCase):
     def test_target_model_table(self):
         agg = defaultdict(lambda: [0, 0])
@@ -219,8 +313,8 @@ class TargetModelAndTriggering(unittest.TestCase):
             agg[r["scenario"], r["arm"], r["config"]][1] += 1
 
         def cell(scenario, arm):
-            h, o = agg[scenario, arm, "haiku-high"], agg[scenario, arm, "opus-medium"]
-            return f"{h[0]}/{h[1]} Haiku, {o[0]}/{o[1]} Opus"
+            h, o, s = (agg[scenario, arm, c] for c in ("haiku-high", "opus-medium", "sonnet-medium"))
+            return f"{h[0]}/{h[1]} Haiku, {o[0]}/{o[1]} Opus, {s[0]}/{s[1]} Sonnet"
         self.assertIn(f"| use the stated model ID and say it was assumed | {cell('same-assistant', 'oneline')} | "
                       f"{cell('same-assistant', 'skill')} |", RESULTS_MD)
         self.assertIn(f"| ask which model and wait | {cell('other-product', 'oneline')} | "
@@ -251,22 +345,57 @@ class TargetModelAndTriggering(unittest.TestCase):
             self.assertIn(f"| {label} | {h[0]}/{h[1]} | {o[0]}/{o[1]} |", RESULTS_MD)
 
 
-class Spend(unittest.TestCase):
-    def test_recorded_spend_by_model(self):
-        by = Counter()
-        for p in sorted(C.RESULTS.glob("*.jsonl")) + [C.RESULTS / "probe_runs.jsonl"]:
-            for r in C.read_jsonl(p):
-                cfg = r.get("config") or ("haiku-high" if p.name == "agents_md_test.jsonl" else None)
-                self.assertIsNotNone(cfg, p.name)
-                by[cfg] += r.get("cost_usd") or r.get("cost") or 0
-                by["sonnet-medium"] += r.get("judge_cost_usd", 0)
-        for m in (C.RESULTS / "trims").glob("*/*/*/*/meta.json"):
-            meta = json.loads(m.read_text())
+# Results files added after the release, on 2026-12-02, beside the Sonnet runs
+FOLLOW_UP_FILES = {"probe_runs_fresh.jsonl", "ablation_rationale20.jsonl"}
+FOLLOW_UP_CONFIGS = {"sonnet-medium", "judge:opus-medium"}
+
+
+def recorded_spend(follow_up: bool) -> Counter:
+    """Recorded cost by the config that ran it; judging is keyed "judge:<config>".
+
+    follow_up=False is the original evaluation; True is what was added after release."""
+    by = Counter()
+    stored_gzipped = {C.RESULTS / "probe_runs.jsonl", C.RESULTS / "probe_runs_fresh.jsonl"}
+    for p in sorted(set(C.RESULTS.glob("*.jsonl")) | stored_gzipped):
+        later_file = p.name in FOLLOW_UP_FILES
+        for r in C.read_jsonl(p):
+            cfg = r.get("config") or ("haiku-high" if p.name == "agents_md_test.jsonl" else None)
+            assert cfg is not None, p.name
+            keys = [(cfg, r.get("cost_usd") or r.get("cost") or 0)]
+            if "judge_cost_usd" in r:
+                keys.append(("judge:" + r.get("judge_config", "sonnet-medium"), r["judge_cost_usd"]))
+            for key, cost in keys:
+                if (later_file or key in FOLLOW_UP_CONFIGS) == follow_up:
+                    by[key] += cost
+    for m in (C.RESULTS / "trims").glob("*/*/*/*/meta.json"):
+        meta = json.loads(m.read_text())
+        if (meta["config"] in FOLLOW_UP_CONFIGS) == follow_up:
             by[meta["config"]] += meta.get("cost_usd", 0)
-        total = sum(by.values())
-        self.assertIn(f"about ${total:.0f}, of which ${by['opus-medium']:.0f} was Opus, ${by['haiku-high']:.0f} Haiku "
-                      f"and ${by['sonnet-medium']:.0f} the Sonnet judge", RESULTS_MD)
+    return by
+
+
+class Spend(unittest.TestCase):
+    def test_spend_of_the_original_evaluation(self):
+        by = recorded_spend(follow_up=False)
+        self.assertEqual(set(by), {"opus-medium", "haiku-high", "judge:sonnet-medium"})
+        opus, haiku, judge = by["opus-medium"], by["haiku-high"], by["judge:sonnet-medium"]
+        total = opus + haiku + judge
+        self.assertIn(f"about ${total:.0f}, of which ${opus:.0f} was Opus, ${haiku:.0f} Haiku "
+                      f"and ${judge:.0f} the Sonnet judge", RESULTS_MD)
         self.assertIn(f"the full evaluation cost about ${round(total, -1):.0f}", (ROOT / "AGENTS.md").read_text())
+
+    def test_spend_of_the_follow_up(self):
+        by = recorded_spend(follow_up=True)
+        total = sum(by.values())
+        sonnet = by["sonnet-medium"]
+        self.assertIn(f"The follow-up on 2026-12-02 and 2026-12-03 added about ${total:.0f}, of which ${sonnet:.0f} "
+                      f"was the Sonnet evaluation, ${by['opus-medium']:.0f} Opus", RESULTS_MD)
+        self.assertIn(f"${by['judge:opus-medium']:.0f} the Opus judge of Sonnet's reports and ${by['haiku-high']:.0f} Haiku",
+                      RESULTS_MD)
+
+    def test_every_cost_is_attributed(self):
+        keys = set(recorded_spend(False)) | set(recorded_spend(True))
+        self.assertTrue(keys <= set(C.CONFIGS) | {f"judge:{c}" for c in C.CONFIGS})
 
 
 def ablation_tallies(path: Path) -> dict:
@@ -321,6 +450,23 @@ class DeletionTest(unittest.TestCase):
         self.assertIn(f"({self.fmt(t['report-target'][0])} with, {self.fmt(t['report-target'][1])} without)",
                       ITERATIONS)
 
+    def test_rationale_rerun_after_release(self):
+        rows = C.read_jsonl(C.RESULTS / "ablation_rationale20.jsonl")
+        tally = {}
+        for v in ("full", "rationale"):
+            for cfg in ("haiku-high", "opus-medium"):
+                rs = [r for r in rows if r["variant"] == v and r["config"] == cfg]
+                self.assertTrue(all(r["file"] == "daveshap-default-ci" and r["prompt_kind"] == "ask-other" for r in rs))
+                tally[v, cfg] = f"{sum(bool(r['checks']['a_asked_and_waited']) for r in rs)}/{len(rs)}"
+        self.assertIn(f"With the sentence: {tally['full', 'haiku-high']} on Haiku and {tally['full', 'opus-medium']} on "
+                      f"Opus. Without it: {tally['rationale', 'haiku-high']} and {tally['rationale', 'opus-medium']}.",
+                      ITERATIONS)
+        w = sum(int(tally["full", c].split("/")[0]) for c in ("haiku-high", "opus-medium"))
+        n = sum(int(tally["full", c].split("/")[1]) for c in ("haiku-high", "opus-medium"))
+        wo = sum(int(tally["rationale", c].split("/")[0]) for c in ("haiku-high", "opus-medium"))
+        self.assertIn(f"it was {w}/{n} with and {wo}/{n} without", (ROOT / "docs" / "next.md").read_text())
+        self.assertIn(A.S["rationale"], (ROOT / "skills" / "trim" / "SKILL.md").read_text())  # not deleted yet
+
     def test_removed_sentences_are_gone_and_kept_ones_are_there(self):
         skill = (ROOT / "skills" / "trim" / "SKILL.md").read_text()
         for unit in ("noprofile", "strength", "flag-not-settle", "additions-outside", "emphasis", "model-name",
@@ -344,12 +490,13 @@ class DeletionTest(unittest.TestCase):
 class TestedLabels(unittest.TestCase):
     """AGENTS.md: a model is "tested" only if evals/results/ holds runs on it."""
 
-    def test_profiles_say_tested_exactly_for_the_models_with_runs(self):
+    def test_profiles_call_a_model_tested_only_if_it_has_runs(self):
         ran = {(C.CONFIGS[r["config"]]["model"], C.CONFIGS[r["config"]]["effort"])
                for r in C.read_jsonl(C.RESULTS / "probe_runs.jsonl")}
         text = (ROOT / "skills" / "trim" / "references" / "profiles.md").read_text()
         tested = set(re.findall(r"(?m)^### (\S+) \(tested at (\w+) effort\)", text))
-        self.assertEqual(tested, ran)
+        self.assertTrue(tested)
+        self.assertTrue(tested <= ran, tested - ran)
 
     def test_changelog_names_every_model_the_release_was_run_on(self):
         top = re.split(r"(?m)^## ", (ROOT / "CHANGELOG.md").read_text())[1]

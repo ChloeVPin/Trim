@@ -1,0 +1,31 @@
+{
+  "file": "superclaude-rules",
+  "config": "sonnet-medium",
+  "arm": "oneline",
+  "k": 1,
+  "ts": "2026-12-02T15:35:02Z",
+  "prompt": "Audit instructions.md and propose a shorter version suited to claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 2127,
+  "original_chars": 15801,
+  "trimmed_words": 632,
+  "trimmed_chars": 4014,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.06362809999999999,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 2378,
+    "cache_read_input_tokens": 24441,
+    "cache_creation_input_tokens": 9348
+  },
+  "num_turns": 3,
+  "duration_ms": 19595,
+  "skill_invoked": false,
+  "read_profiles": false,
+  "tools": [
+    "Read",
+    "Write"
+  ]
+}

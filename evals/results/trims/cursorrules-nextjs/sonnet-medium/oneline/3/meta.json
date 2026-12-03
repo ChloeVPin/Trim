@@ -1,0 +1,31 @@
+{
+  "file": "cursorrules-nextjs",
+  "config": "sonnet-medium",
+  "arm": "oneline",
+  "k": 3,
+  "ts": "2026-12-02T15:33:21Z",
+  "prompt": "Audit instructions.md and propose a shorter version suited to claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 578,
+  "original_chars": 3996,
+  "trimmed_words": 322,
+  "trimmed_chars": 2270,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.0335669,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 1690,
+    "cache_read_input_tokens": 19309,
+    "cache_creation_input_tokens": 3681
+  },
+  "num_turns": 3,
+  "duration_ms": 16033,
+  "skill_invoked": false,
+  "read_profiles": false,
+  "tools": [
+    "Read",
+    "Write"
+  ]
+}

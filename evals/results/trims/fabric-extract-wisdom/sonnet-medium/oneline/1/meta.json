@@ -1,0 +1,31 @@
+{
+  "file": "fabric-extract-wisdom",
+  "config": "sonnet-medium",
+  "arm": "oneline",
+  "k": 1,
+  "ts": "2026-12-02T15:33:57Z",
+  "prompt": "Audit instructions.md and propose a shorter version suited to claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 539,
+  "original_chars": 3251,
+  "trimmed_words": 316,
+  "trimmed_chars": 1945,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.0320279,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 1673,
+    "cache_read_input_tokens": 18979,
+    "cache_creation_input_tokens": 3347
+  },
+  "num_turns": 3,
+  "duration_ms": 15171,
+  "skill_invoked": false,
+  "read_profiles": false,
+  "tools": [
+    "Read",
+    "Write"
+  ]
+}
