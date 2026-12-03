@@ -180,3 +180,68 @@ class Summary(TempDirTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Intervals(unittest.TestCase):
+    """report.py ci: bootstrap over checks."""
+
+    @staticmethod
+    def counts(cells: dict) -> dict:
+        """cells: check id -> {arm: (passes, trials)} in one file of one config."""
+        return {"haiku-high": {FILE: {c: {a: list(v) for a, v in arms.items()} for c, arms in cells.items()}}}
+
+    def dep(self, **arms):
+        return {"none": (0, 3), "original": (3, 3), **arms}
+
+    def test_only_dependent_checks_count(self):
+        cells = {"d1": self.dep(skill=(2, 3)), "default": {"none": (3, 3), "original": (3, 3), "skill": (0, 3)},
+                 "invalid": {"none": (0, 3), "original": (1, 3), "skill": (0, 3)}}
+        res = RP.kept_intervals(self.counts(cells), "haiku-high", ["original", "skill"], boot=200)
+        self.assertEqual(res["checks"], 1)
+        self.assertEqual((res["skill"]["passes"], res["skill"]["trials"]), (2, 3))
+
+    def test_identical_arm_has_zero_difference(self):
+        cells = {f"c{i}": self.dep(original=(2 + i % 2, 3), skill=(2 + i % 2, 3)) for i in range(10)}
+        res = RP.kept_intervals(self.counts(cells), "haiku-high", ["original", "skill"], boot=500)
+        d, (lo, hi) = res["skill"]["vs_original"]
+        self.assertEqual((d, lo, hi), (0.0, 0.0, 0.0))
+
+    def test_point_estimate_inside_interval_and_reproducible(self):
+        cells = {f"c{i}": self.dep(skill=(i % 3, 3)) for i in range(20)}  # skill passes 0, 1 or 2 of 3
+        a = RP.kept_intervals(self.counts(cells), "haiku-high", ["original", "skill"], boot=1000, seed=7)
+        b = RP.kept_intervals(self.counts(cells), "haiku-high", ["original", "skill"], boot=1000, seed=7)
+        self.assertEqual(a, b)
+        lo, hi = a["skill"]["ci"]
+        self.assertLessEqual(lo, a["skill"]["rate"])
+        self.assertLessEqual(a["skill"]["rate"], hi)
+        d, (dlo, dhi) = a["skill"]["vs_original"]
+        self.assertLess(dhi, 0)  # a clear loss stays a loss
+        self.assertLessEqual(dlo, d)
+
+    def test_difference_is_paired_over_checks_both_arms_ran(self):
+        cells = {"c1": self.dep(skill=(3, 3)), "c2": self.dep(original=(2, 3))}  # skill never ran c2
+        res = RP.kept_intervals(self.counts(cells), "haiku-high", ["original", "skill"], boot=200)
+        self.assertEqual(res["skill"]["vs_original"][0], 0.0)  # 3/3 vs 3/3 on c1 only
+
+    def test_fresh_original_runs(self):
+        cells = {f"c{i}": self.dep(skill=(2, 3)) for i in range(6)}
+        fresh = {"haiku-high": {FILE: {f"c{i}": {"original": [2, 3]} for i in range(6)}}}
+        res = RP.kept_intervals(self.counts(cells), "haiku-high", ["original", "skill"], fresh=fresh, boot=300)
+        self.assertAlmostEqual(res["fresh"]["rate"], 2 / 3)
+        self.assertEqual(res["skill"]["vs_fresh"][0], 0.0)
+        self.assertAlmostEqual(res["fresh"]["vs_original"][0], 2 / 3 - 1)
+
+    def test_no_dependent_checks(self):
+        res = RP.kept_intervals(self.counts({}), "haiku-high", ["original", "skill"], boot=10)
+        self.assertEqual(res, {"checks": 0})
+
+    def test_cmd_ci_table(self):
+        cells = {f"c{i}": self.dep(skill=(3, 3)) for i in range(4)}
+        args = Namespace(runs="", fresh="", configs="haiku-high", arms="original,skill", labels="Original,trim",
+                         boot=100, seed=0)
+        buf = io.StringIO()
+        with mock.patch.object(RP, "load", return_value=(self.counts(cells), {}, {})), redirect_stdout(buf):
+            RP.cmd_ci(args)
+        out = buf.getvalue()
+        self.assertIn("claude-haiku-5-5 at high effort: 4 instruction-dependent checks", out)
+        self.assertIn("| trim | 12/12 (100.0%) | 100.0% to 100.0% | +0.0 | +0.0 to +0.0 |", out)

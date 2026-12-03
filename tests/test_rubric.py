@@ -152,6 +152,24 @@ class Judge(TempDirTestCase):
     def test_reply_without_json_gives_empty_verdict(self):
         self.assertEqual(self.judge("I cannot judge this.")["judge"], {})
 
+    def test_judged_rows_record_their_judge(self):
+        self.assertEqual(self.judge(json.dumps(self.verdict()))["judge_config"], RB.JUDGE_CONFIG)
+
+    def test_a_model_never_judges_its_own_trims(self):
+        row = dict(self.row, config="sonnet-medium")
+        with mock.patch.object(C, "run_claude", side_effect=AssertionError("judge ran")):
+            with self.assertRaisesRegex(ValueError, "would judge its own trim"):
+                RB.judge(row, "sonnet-medium")
+
+    def test_another_judge_can_be_named(self):
+        def run(prompt, config, cwd, **kw):
+            self.prompts.append(config)
+            return record(json.dumps(self.verdict()))
+        with mock.patch.object(C, "run_claude", side_effect=run):
+            out = RB.judge(dict(self.row, config="sonnet-medium"), "opus-medium")
+        self.assertEqual(self.prompts, ["opus-medium"])
+        self.assertEqual(out["judge_config"], "opus-medium")
+
     def test_malformed_json_is_recorded_as_a_judge_error(self):
         out = self.judge("{not: json}")
         self.assertIn("judge_error", out["judge"])
@@ -191,6 +209,26 @@ class Main(TempDirTestCase):
         rows = C.read_jsonl(self.out)
         self.assertEqual(len(rows), 4)
         self.assertEqual(sum("judge" in r for r in rows), 2)
+
+    def test_own_trims_are_skipped_not_self_judged(self):
+        for k in (1, 2):
+            d = C.trim_dir(FILE, "sonnet-medium", "skill", k)
+            d.mkdir(parents=True)
+            (d / "meta.json").write_text(json.dumps({"original_words": 10, "trimmed_words": 5}))
+        good = json.dumps({"states_size": False, "change_reasons": "none", "lists_kept": False,
+                           "names_target_model": False, "silent_removals": []})
+        seen = []
+
+        def reply(prompt, config, cwd, **kw):
+            seen.append(config)
+            return record(good)
+        log = self.main("--judge", "--configs", "haiku-high,sonnet-medium", reply=reply)
+        self.assertIn("skip 2 trims made by claude-sonnet-5-5, the judge", log)
+        self.assertEqual(seen, ["sonnet-medium", "sonnet-medium"])  # judged haiku's two trims only
+        self.assertEqual({r["config"] for r in C.read_jsonl(self.out)}, {"haiku-high"})
+        log = self.main("--judge", "--configs", "sonnet-medium", "--judge-config", "opus-medium", reply=reply)
+        self.assertEqual({(r["config"], r["judge_config"]) for r in C.read_jsonl(self.out)},
+                         {("haiku-high", "sonnet-medium"), ("sonnet-medium", "opus-medium")})
 
     def test_failed_judgements_are_not_recorded(self):
         self.main("--judge", reply=lambda *a, **k: record("no json here"))

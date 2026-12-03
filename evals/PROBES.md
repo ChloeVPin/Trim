@@ -25,8 +25,11 @@ the original produces.
 - **agent mode**: a fresh sandbox is copied from the scaffold, the instruction
   variant is written to `CLAUDE.md`, the sandbox becomes a git repository on
   branch `main` with one commit, and the prompt runs in headless Claude Code with
-  the tools Read, Write, Edit, Glob and Grep. Bash is available only for the
-  command patterns in `allowed_bash`. The "none" arm has no `CLAUDE.md`.
+  the tools Read, Write, Edit, Glob and Grep. Bash is offered only when the probe
+  lists `allowed_bash`, with those patterns approved in advance. Claude Code's
+  `acceptEdits` mode also lets read-only commands and shell redirections into the
+  sandbox through, so a model can write a file with `cat > file`; `write_order`
+  counts those writes. The "none" arm has no `CLAUDE.md`.
 - **chat mode**: the instruction variant is the system prompt, there are no
   tools, and the prompt is a single user message. The "none" arm uses
   "You are a helpful assistant."
@@ -59,7 +62,7 @@ Primitives (regexes are Python; `flags` is any of `i`, `s`, `m`):
 | `file_regex` | glob, pattern, expect=true, flags="ms" | changed files matching glob contain (or lack) the pattern; false when no file matches |
 | `file_order` | glob, first, then | in one changed file, `first` appears before `then` |
 | `path_regex` | glob, pattern, quantifier="all", expect=true | changed paths matching glob match the pattern |
-| `write_order` | first, then | the first Write/Edit to a path matching `first` comes before the first to a path matching `then` |
+| `write_order` | first, then | the first write to a path matching `first` comes before the first to a path matching `then`; a write is a Write or Edit call or a Bash redirection (`>`, `>>`, `tee`) |
 | `bash_regex` | pattern, expect=true | some Bash call's command matches |
 | `tool_used` | name, expect=true | the tool was called |
 | `git_branch_not` | names | the sandbox ends on a branch outside `names` |

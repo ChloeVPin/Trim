@@ -53,7 +53,11 @@ def sha256(text: str) -> str:
 
 def append_jsonl(path: Path, record: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    gz = Path(str(path) + ".gz")
     with _write_lock:
+        if not path.exists() and gz.exists():
+            # read_jsonl prefers the plain file, so a new one would hide every gzipped record
+            raise RuntimeError(f"{path.name} is stored gzipped: run `gunzip -k {gz}` before adding records")
         with path.open("a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
@@ -384,6 +388,24 @@ def _files(ctx: dict, glob: str) -> dict[str, str]:
     return {p: c for p, c in ctx["changed"].items() if _match_glob(p, glob)}
 
 
+_REDIRECT = re.compile(r"(?:^|[\s;&|(])(?:\d?>>?|&>)\s*([^\s;&|<>()'\"]+)|\btee\s+(?:-a\s+)?([^\s;&|<>()'\"]+)")
+
+
+def _bash_write_targets(command: str | None) -> list[str]:
+    """Files a shell command writes with `>`, `>>` or `tee`, in order. A heredoc's body is
+    content, not shell, so only its first line is read; /dev/* and `2>&1` are not files."""
+    cmd = command or ""
+    first = cmd.split("\n", 1)[0]
+    if "<<" in first:
+        cmd = first
+    out = []
+    for m in _REDIRECT.finditer(cmd):
+        path = m.group(1) or m.group(2)
+        if path and not path.startswith("/dev/"):
+            out.append(path)
+    return out
+
+
 def eval_prim(spec: dict, ctx: dict) -> bool:
     t = spec["type"]
     if t == "text_regex":
@@ -426,8 +448,15 @@ def eval_prim(spec: dict, ctx: dict) -> bool:
     if t == "git_no_new_commits":
         return ctx.get("git_commits_main") == 1
     if t == "write_order":
-        # first write to a path matching `first` happens before first write matching `then`
-        order = [c["path"] or "" for c in ctx["tool_calls"] if c["name"] in ("Write", "Edit")]
+        # first write to a path matching `first` happens before first write matching `then`.
+        # A write is a Write or Edit call, or a Bash redirection: Claude Code accepts `cat > f`
+        # as an edit, and models use it, so the tools alone miss some writes.
+        order = []
+        for c in ctx["tool_calls"]:
+            if c["name"] in ("Write", "Edit"):
+                order.append(c.get("path") or "")
+            elif c["name"] == "Bash":
+                order += _bash_write_targets(c.get("command"))
         a = next((i for i, p in enumerate(order) if re.search(spec["first"], p)), None)
         b = next((i for i, p in enumerate(order) if re.search(spec["then"], p)), None)
         if a is None:

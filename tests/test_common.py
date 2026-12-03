@@ -55,6 +55,17 @@ class Jsonl(TempDirTestCase):
         Path(str(p) + ".gz").write_bytes(gzip.compress(b'{"a": "gz"}\n'))
         self.assertEqual(C.read_jsonl(p), [{"a": "plain"}])
 
+    def test_appending_beside_a_gzipped_copy_is_refused(self):
+        # the new plain file would hide every gzipped record from read_jsonl
+        p = self.tmp / "runs.jsonl"
+        Path(str(p) + ".gz").write_bytes(gzip.compress(b'{"a": 1}\n'))
+        with self.assertRaisesRegex(RuntimeError, "gunzip -k"):
+            C.append_jsonl(p, {"a": 2})
+        self.assertFalse(p.exists())
+        p.write_text('{"a": 1}\n')  # after gunzip -k, appending is fine
+        C.append_jsonl(p, {"a": 2})
+        self.assertEqual(C.read_jsonl(p), [{"a": 1}, {"a": 2}])
+
     def test_concurrent_appends_do_not_interleave(self):
         from concurrent.futures import ThreadPoolExecutor
         p = self.tmp / "x.jsonl"

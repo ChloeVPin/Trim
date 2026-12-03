@@ -79,7 +79,14 @@ def deterministic(file_id: str, config: str, arm: str, k: int) -> dict | None:
             "skill_invoked": meta.get("skill_invoked"), "read_profiles": meta.get("read_profiles")}
 
 
-def judge(row: dict) -> dict:
+def judge_conflict(row: dict, judge_config: str) -> bool:
+    """True when the judge would be the model that produced the trim."""
+    return C.CONFIGS[judge_config]["model"] == C.CONFIGS[row["config"]]["model"]
+
+
+def judge(row: dict, judge_config: str = JUDGE_CONFIG) -> dict:
+    if judge_conflict(row, judge_config):
+        raise ValueError(f"{judge_config} would judge its own trim ({row['config']}); pass another --judge-config")
     d = C.trim_dir(row["file"], row["config"], row["arm"], row["k"])
     report = (d / "report.md").read_text() if (d / "report.md").exists() else ""
     trimmed = (d / "trimmed.md").read_text() if (d / "trimmed.md").exists() else ""
@@ -90,7 +97,7 @@ def judge(row: dict) -> dict:
         (sbx / "cwd").mkdir()
         prompt = (f"<ORIGINAL>\n{C.original_text(row['file'])}\n</ORIGINAL>\n\n<TRIMMED>\n{trimmed}\n</TRIMMED>\n\n"
                   f"<REPORT>\n{report}\n</REPORT>\n\nReturn the JSON object now.")
-        res = C.run_claude(prompt, JUDGE_CONFIG, sbx / "cwd", system_prompt_file=sp, tools="", budget=1.0, timeout=300)
+        res = C.run_claude(prompt, judge_config, sbx / "cwd", system_prompt_file=sp, tools="", budget=1.0, timeout=300)
         m = re.search(r"\{.*\}", res.get("text", ""), re.S)
         verdict = json.loads(m.group(0)) if m else {}
     except Exception as e:  # a failed judgement is recorded as such, never guessed
@@ -101,6 +108,7 @@ def judge(row: dict) -> dict:
         shutil.rmtree(sbx, ignore_errors=True)
     out = dict(row)
     out["judge"] = verdict
+    out["judge_config"] = judge_config
     out["judge_cost_usd"] = res.get("cost_usd", 0.0)
     # is the stated size right? compare against the real count in the stated unit
     unit, sb, sa = verdict.get("size_unit"), verdict.get("size_before"), verdict.get("size_after")
@@ -119,6 +127,8 @@ def main() -> None:
     ap.add_argument("--files", default="dev")
     ap.add_argument("--configs", default="haiku-high,opus-medium")
     ap.add_argument("--judge", action="store_true")
+    ap.add_argument("--judge-config", default=JUDGE_CONFIG,
+                    help="model that judges the reports; never the model that made the trims")
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args()
@@ -134,8 +144,13 @@ def main() -> None:
                     if row and (f, config, arm, k) not in done:
                         rows.append(row)
     if args.judge:
+        own = [r for r in rows if judge_conflict(r, args.judge_config)]
+        if own:
+            print(f"skip {len(own)} trims made by {C.CONFIGS[args.judge_config]['model']}, the judge: "
+                  f"pass --judge-config with another model for them", flush=True)
+        rows = [r for r in rows if not judge_conflict(r, args.judge_config)]
         with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
-            rows = list(pool.map(judge, rows))
+            rows = list(pool.map(lambda r: judge(r, args.judge_config), rows))
     for r in rows:
         if args.judge and (not r.get("judge") or "judge_error" in r["judge"]):
             continue  # a failed judgement is rerun, never recorded
