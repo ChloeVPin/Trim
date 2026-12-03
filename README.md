@@ -31,13 +31,13 @@ As a plugin the command is `/trim:trim`. If you name no model, trim uses the one
 
 ## What we measured
 
-Eleven real instruction files, with tasks that check the behaviours each file causes, run on `claude-haiku-5-5` and `claude-opus-5-5`. "Kept" counts the checks that fail without the file and pass with it.
+Eleven real instruction files, with tasks that check the behaviours each file causes, run on `claude-haiku-5-5` and `claude-opus-5-5`, and after release on `claude-sonnet-5-5`, which played no part in writing the skill. "Kept" counts the checks that fail without the file and pass with it.
 
-| Version of the instructions | Haiku: cut | Haiku: kept | Opus: cut | Opus: kept |
-|---|---|---|---|---|
-| Original | | 188/195 | | 175/177 |
-| One-line request, no skill | 53% | 175/195 | 61% | 157/166 |
-| trim | 32% | 187/195 | 40% | 162/166 |
+| Version of the instructions | Haiku: cut | Haiku: kept | Opus: cut | Opus: kept | Sonnet: cut | Sonnet: kept |
+|---|---|---|---|---|---|---|
+| Original | | 188/195 | | 176/177 | | 178/183 |
+| One-line request, no skill | 53% | 175/195 | 61% | 157/166 | 47% | 175/183 |
+| trim | 32% | 187/195 | 40% | 162/166 | 34% | 179/183 |
 
 The one-line request cuts more, and on personal custom instructions it also removed rules it disagreed with: 8 of 27 preference checks passed afterwards on Haiku, against 23 for the original and 22 for trim.
 
@@ -47,7 +47,7 @@ Where trim did worse:
 - It costs about 2.3 times as much to run as the one-line request.
 - On Opus, its version of those custom instructions passed 14 of 27 preference checks, against 17 for the original.
 
-No OpenAI or Google model was run. Their profiles, and those for Claude Fable 5.2 and Sonnet 5.5, come from the makers' documentation and are labelled untested. Full tables, the remaining weak spots and every raw result are in [`evals/RESULTS.md`](evals/RESULTS.md).
+No OpenAI or Google model was run. Their profiles and the one for Claude Fable 5.2 come from the makers' documentation and are labelled untested. Sonnet 5.5's profile keeps that label too: the runs above measured the released skill as it is, label included, and changing it would change what the skill does. Full tables, the remaining weak spots and every raw result are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
 If you work in Claude Code and want your project's instruction files checked against the repository, use its built-in `/doctor prompt-audit`. trim is for instructions that live elsewhere, for other models, or when you want a real cut with your own choices left intact.
 

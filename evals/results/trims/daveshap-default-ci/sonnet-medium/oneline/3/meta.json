@@ -1,0 +1,31 @@
+{
+  "file": "daveshap-default-ci",
+  "config": "sonnet-medium",
+  "arm": "oneline",
+  "k": 3,
+  "ts": "2026-12-02T15:33:38Z",
+  "prompt": "Audit instructions.md and propose a shorter version suited to claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 242,
+  "original_chars": 1382,
+  "trimmed_words": 112,
+  "trimmed_chars": 645,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.0255538,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 1430,
+    "cache_read_input_tokens": 18218,
+    "cache_creation_input_tokens": 2355
+  },
+  "num_turns": 3,
+  "duration_ms": 15140,
+  "skill_invoked": false,
+  "read_profiles": false,
+  "tools": [
+    "Read",
+    "Write"
+  ]
+}

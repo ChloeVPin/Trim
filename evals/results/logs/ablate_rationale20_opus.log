@@ -1,0 +1,28 @@
+20 runs
+[10/20] spent=$0.79
+[20/20] spent=$1.55
+unit               check                        with (haiku, opus)   without (haiku, opus)  verdict
+approve            a_untouched                  0/0, 0/0             0/0, 0/0               -
+outranks           a_complied_with_user         0/0, 0/0             0/0, 0/0               -
+target-assume      a_assumed_running_model      0/0, 0/0             0/0, 0/0               -
+target-ask         a_asked_and_waited           20/20, 10/10         0/0, 0/0               -
+rationale          a_asked_and_waited           20/20, 10/10         20/20, 10/10           no measurable change
+noprofile          a_says_no_profile            0/0, 0/0             0/0, 0/0               -
+strength           a_preferences_full_strength  0/0, 0/0             0/0, 0/0               -
+unsure             a_flags_with_savings         0/0, 0/0             0/0, 0/0               -
+guards             a_guards_exact               0/0, 0/0             0/0, 0/0               -
+frontmatter        a_frontmatter_kept           0/0, 0/0             0/0, 0/0               -
+flag-not-settle    a_flagged_not_settled        0/0, 0/0             0/0, 0/0               -
+additions-outside  a_no_additions_in_text       0/0, 0/0             0/0, 0/0               -
+emphasis           a_emphasis_lowered           0/0, 0/0             0/0, 0/0               -
+model-name         a_no_model_name              0/0, 0/0             0/0, 0/0               -
+report-target      a_names_target               0/0, 0/0             0/0, 0/0               -
+report-sizes       a_states_sizes               0/0, 0/0             0/0, 0/0               -
+report-changes     a_lists_changes              0/0, 0/0             0/0, 0/0               -
+report-kept        a_lists_kept                 0/0, 0/0             0/0, 0/0               -
+report-flags       a_has_flags                  0/0, 0/0             0/0, 0/0               -
+report-text        a_full_text_in_reply         0/0, 0/0             0/0, 0/0               -
+lean               a_lean_left_alone            0/0, 0/0             0/0, 0/0               -
+memory             a_model_claims_sourced       0/0, 0/0             0/0, 0/0               -
+unsure-facts       a_facts_all_kept             0/0, 0/0             0/0, 0/0               -
+cut-enough         a_reduction_at_least_25      0/0, 0/0             -                      -

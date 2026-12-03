@@ -1,0 +1,18 @@
+152 runs to do (2285 already recorded)
+[10/152] spent=$0.18 errors=0 eta=7.9min
+[20/152] spent=$0.45 errors=0 eta=6.8min
+[30/152] spent=$0.94 errors=0 eta=7.0min
+[40/152] spent=$1.55 errors=0 eta=7.0min
+[50/152] spent=$2.25 errors=0 eta=6.2min
+[60/152] spent=$2.91 errors=0 eta=5.7min
+[70/152] spent=$3.33 errors=0 eta=5.1min
+[80/152] spent=$3.73 errors=0 eta=4.4min
+[90/152] spent=$4.10 errors=0 eta=3.7min
+[100/152] spent=$4.47 errors=0 eta=3.0min
+[110/152] spent=$4.88 errors=0 eta=2.4min
+[120/152] spent=$5.09 errors=0 eta=1.8min
+[130/152] spent=$5.22 errors=0 eta=1.1min
+[140/152] spent=$5.32 errors=0 eta=0.6min
+[150/152] spent=$5.40 errors=0 eta=0.1min
+[152/152] spent=$5.41 errors=0 eta=0.0min
+done: 152 runs, $5.41, 0 errors, 7.1 min

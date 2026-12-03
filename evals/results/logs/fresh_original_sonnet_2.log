@@ -1,0 +1,13 @@
+165 runs to do (330 already recorded)
+[10/165] spent=$0.47 errors=0 eta=10.0min
+[20/165] spent=$1.23 errors=0 eta=11.8min
+[30/165] spent=$1.90 errors=0 eta=11.6min
+[40/165] spent=$2.33 errors=0 eta=10.6min
+[50/165] spent=$2.65 errors=0 eta=9.0min
+[60/165] spent=$2.75 errors=0 eta=7.5min
+[70/165] spent=$2.88 errors=0 eta=6.5min
+[80/165] spent=$3.06 errors=0 eta=5.9min
+usage limit reached: stopping; rerun the same command later to resume
+usage limit reached: stopping; rerun the same command later to resume
+usage limit reached: stopping; rerun the same command later to resume
+done: 84 runs, $3.25, 0 errors, 6.2 min

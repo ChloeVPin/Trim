@@ -70,6 +70,8 @@ Two things about the harness matter when reading results:
 - `harness/check.py`: mechanical checks on any contribution; no model calls.
 - `harness/tokens.py`: token counts for every version, as reported by the API for `claude-haiku-5-5`.
 - `harness/triggertest.py`: whether the skill loads when it should, with `trigger_queries.json`.
+- `harness/report.py ci`: kept, with 95% intervals from a bootstrap that resamples checks (the trials of one check are not independent), and each arm's paired difference from the original. With `--fresh results/probe_runs_fresh.jsonl` it also compares against original runs made after the checks were chosen, since the runs that decide which checks are valid also score the original.
+- `harness/run_model.sh CONFIG JUDGE`: the whole evaluation of the released skill on one more model, resumable. The judge must be a different model; `rubric.py` refuses one that would grade its own trims.
 
 ## Running it
 
@@ -82,6 +84,13 @@ python3 harness/trim.py  --arm skill --skill-dir ../skills/trim --files all --co
 python3 harness/probe.py --files all --arms none,original,oneline,builtin,skill --configs haiku-high,opus-medium --trials 3
 python3 harness/rubric.py --arms oneline,builtin,skill --files all --judge
 python3 harness/report.py summary --files all --configs haiku-high,opus-medium --arms original,oneline,builtin,skill
+python3 harness/report.py ci --configs haiku-high,opus-medium --arms none,original,oneline,skill --fresh results/probe_runs_fresh.jsonl
+```
+
+To test the released skill on another model, add it to `CONFIGS` in `harness/common.py` and run, for example:
+
+```bash
+harness/run_model.sh sonnet-medium opus-medium
 ```
 
 Runs are resumable: finished runs are skipped, and a batch stopped by a usage limit carries on from where it stopped when you run the same command again. Sandboxes are created under `~/trim-sbx` because Claude Code does not load `CLAUDE.md` from its own temp directory.
@@ -100,4 +109,4 @@ Until that is done the profiles for those models stay "from documentation, untes
 
 ## Results
 
-Raw records are in `results/`: `probe_runs.jsonl` (one line per task run), `trims/` (every trimmed file with its report and metadata), `rubric.jsonl`, `asktest.jsonl` and `ablation.jsonl`. `probe_runs.jsonl` is stored gzipped; the harness reads it as it is, and `gunzip` it before adding runs. The per-model tables in `RESULTS.md` are generated from these files by `harness/report.py full`; the summary above them is written by hand from those tables.
+Raw records are in `results/`: `probe_runs.jsonl` (one line per task run), `trims/` (every trimmed file with its report and metadata), `rubric.jsonl`, `asktest.jsonl` and `ablation.jsonl`. `probe_runs.jsonl` and `probe_runs_fresh.jsonl` (the original files run again after the checks were chosen) are stored gzipped; the harness reads them as they are, and refuses to add runs until you `gunzip -k` them. `ablation_rationale20.jsonl` holds the deletion rerun described in `ITERATIONS.md`. The per-model tables in `RESULTS.md` are generated from these files by `harness/report.py full`; the summary above them is written by hand from those tables.

@@ -1,0 +1,31 @@
+{
+  "file": "taubench-airline",
+  "config": "sonnet-medium",
+  "arm": "oneline",
+  "k": 1,
+  "ts": "2026-12-02T15:35:45Z",
+  "prompt": "Audit instructions.md and propose a shorter version suited to claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 1051,
+  "original_chars": 6155,
+  "trimmed_words": 705,
+  "trimmed_chars": 4265,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.0434814,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 2273,
+    "cache_read_input_tokens": 19754,
+    "cache_creation_input_tokens": 4691
+  },
+  "num_turns": 3,
+  "duration_ms": 16122,
+  "skill_invoked": false,
+  "read_profiles": false,
+  "tools": [
+    "Read",
+    "Write"
+  ]
+}

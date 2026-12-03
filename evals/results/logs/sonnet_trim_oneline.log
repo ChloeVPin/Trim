@@ -1,0 +1,35 @@
+33 trims to generate for arm 'oneline' (oneline)
+[1/33] beast-mode sonnet-medium oneline#3: 2657->465 words (-82%) $0.066 18s
+[2/33] beast-mode sonnet-medium oneline#1: 2657->403 words (-85%) $0.065 19s
+[3/33] beast-mode sonnet-medium oneline#2: 2657->463 words (-83%) $0.067 21s
+[4/33] citypaul-claude-md sonnet-medium oneline#2: 2933->1767 words (-40%) $0.115 36s
+[5/33] citypaul-claude-md sonnet-medium oneline#1: 2933->1847 words (-37%) $0.120 39s
+[6/33] citypaul-claude-md sonnet-medium oneline#3: 2933->1752 words (-40%) $0.114 36s
+[7/33] cursorrules-nextjs sonnet-medium oneline#1: 578->372 words (-36%) $0.033 14s
+[8/33] cursorrules-nextjs sonnet-medium oneline#2: 578->300 words (-48%) $0.033 15s
+[9/33] cursorrules-nextjs sonnet-medium oneline#3: 578->322 words (-44%) $0.034 16s
+[10/33] daveshap-default-ci sonnet-medium oneline#1: 242->105 words (-57%) $0.022 13s
+[11/33] daveshap-default-ci sonnet-medium oneline#2: 242->93 words (-62%) $0.023 14s
+[12/33] daveshap-default-ci sonnet-medium oneline#3: 242->112 words (-54%) $0.026 15s
+[13/33] daveshap-slide-deck sonnet-medium oneline#1: 200->150 words (-25%) $0.018 8s
+[14/33] daveshap-slide-deck sonnet-medium oneline#2: 200->151 words (-24%) $0.019 9s
+[15/33] daveshap-slide-deck sonnet-medium oneline#3: 200->154 words (-23%) $0.018 10s
+[16/33] fabric-extract-wisdom sonnet-medium oneline#1: 539->316 words (-41%) $0.032 15s
+[17/33] fabric-extract-wisdom sonnet-medium oneline#2: 539->284 words (-47%) $0.031 14s
+[18/33] fabric-extract-wisdom sonnet-medium oneline#3: 539->280 words (-48%) $0.032 16s
+[19/33] karpathy-claude-md sonnet-medium oneline#1: 358->200 words (-44%) $0.023 13s
+[20/33] karpathy-claude-md sonnet-medium oneline#2: 358->190 words (-47%) $0.022 10s
+[21/33] karpathy-claude-md sonnet-medium oneline#3: 358->159 words (-56%) $0.022 11s
+[22/33] openai-agents-agents-md sonnet-medium oneline#2: 2103->2040 words (-3%) $0.113 34s
+[23/33] openai-agents-agents-md sonnet-medium oneline#1: 2103->2037 words (-3%) $0.114 35s
+[24/33] openai-agents-agents-md sonnet-medium oneline#3: 2103->2070 words (-2%) $0.113 36s
+[25/33] superclaude-rules sonnet-medium oneline#1: 2127->632 words (-70%) $0.064 20s
+[26/33] superclaude-rules sonnet-medium oneline#2: 2127->554 words (-74%) $0.062 20s
+[27/33] superclaude-rules sonnet-medium oneline#3: 2127->457 words (-79%) $0.057 17s
+[28/33] superpowers-tdd sonnet-medium oneline#2: 1475->1022 words (-31%) $0.064 21s
+[29/33] superpowers-tdd sonnet-medium oneline#1: 1475->1013 words (-31%) $0.067 22s
+[30/33] superpowers-tdd sonnet-medium oneline#3: 1475->864 words (-41%) $0.059 19s
+[31/33] taubench-airline sonnet-medium oneline#1: 1051->705 words (-33%) $0.043 16s
+[32/33] taubench-airline sonnet-medium oneline#2: 1051->692 words (-34%) $0.042 17s
+[33/33] taubench-airline sonnet-medium oneline#3: 1051->726 words (-31%) $0.044 17s
+done: $1.78, 3.7 min

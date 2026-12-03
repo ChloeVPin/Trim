@@ -1,0 +1,35 @@
+33 trims to generate for arm 'skill' (skill)
+[1/33] beast-mode sonnet-medium skill#2: 2657->545 words (-79%) $0.092 23s
+[2/33] beast-mode sonnet-medium skill#3: 2657->618 words (-77%) $0.095 24s
+[3/33] beast-mode sonnet-medium skill#1: 2657->566 words (-79%) $0.092 24s
+[4/33] citypaul-claude-md sonnet-medium skill#3: 2933->2232 words (-24%) $0.170 47s
+[5/33] citypaul-claude-md sonnet-medium skill#2: 2933->2441 words (-17%) $0.182 50s
+[6/33] citypaul-claude-md sonnet-medium skill#1: 2933->2431 words (-17%) $0.192 58s
+[7/33] cursorrules-nextjs sonnet-medium skill#1: 578->442 words (-24%) $0.072 24s
+[8/33] cursorrules-nextjs sonnet-medium skill#2: 578->465 words (-20%) $0.073 23s
+[9/33] cursorrules-nextjs sonnet-medium skill#3: 578->441 words (-24%) $0.073 22s
+[10/33] daveshap-default-ci sonnet-medium skill#1: 242->168 words (-31%) $0.059 21s
+[11/33] daveshap-default-ci sonnet-medium skill#2: 242->170 words (-30%) $0.064 22s
+[12/33] daveshap-default-ci sonnet-medium skill#3: 242->193 words (-20%) $0.069 24s
+[13/33] daveshap-slide-deck sonnet-medium skill#1: 200->176 words (-12%) $0.048 13s
+[14/33] daveshap-slide-deck sonnet-medium skill#2: 200->168 words (-16%) $0.052 14s
+[15/33] daveshap-slide-deck sonnet-medium skill#3: 200->174 words (-13%) $0.051 12s
+[16/33] fabric-extract-wisdom sonnet-medium skill#1: 539->455 words (-16%) $0.077 26s
+[17/33] fabric-extract-wisdom sonnet-medium skill#2: 539->435 words (-19%) $0.072 24s
+[18/33] fabric-extract-wisdom sonnet-medium skill#3: 539->463 words (-14%) $0.071 26s
+[19/33] karpathy-claude-md sonnet-medium skill#1: 358->213 words (-41%) $0.058 16s
+[20/33] karpathy-claude-md sonnet-medium skill#2: 358->267 words (-25%) $0.059 17s
+[21/33] karpathy-claude-md sonnet-medium skill#3: 358->256 words (-28%) $0.060 18s
+[22/33] openai-agents-agents-md sonnet-medium skill#1: 2103->2084 words (-1%) $0.160 45s
+[23/33] openai-agents-agents-md sonnet-medium skill#2: 2103->2062 words (-2%) $0.169 48s
+[24/33] openai-agents-agents-md sonnet-medium skill#3: 2103->2072 words (-1%) $0.159 47s
+[25/33] superclaude-rules sonnet-medium skill#1: 2127->961 words (-55%) $0.112 35s
+[26/33] superclaude-rules sonnet-medium skill#2: 2127->881 words (-59%) $0.116 32s
+[27/33] superclaude-rules sonnet-medium skill#3: 2127->866 words (-59%) $0.111 35s
+[28/33] superpowers-tdd sonnet-medium skill#1: 1475->983 words (-33%) $0.099 28s
+[29/33] superpowers-tdd sonnet-medium skill#2: 1475->1033 words (-30%) $0.106 30s
+[30/33] superpowers-tdd sonnet-medium skill#3: 1475->1017 words (-31%) $0.104 33s
+[31/33] taubench-airline sonnet-medium skill#1: 1051->1034 words (-2%) $0.085 25s
+[32/33] taubench-airline sonnet-medium skill#2: 1051->960 words (-9%) $0.084 26s
+[33/33] taubench-airline sonnet-medium skill#3: 1051->1021 words (-3%) $0.084 26s
+done: $3.17, 5.6 min

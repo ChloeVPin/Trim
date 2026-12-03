@@ -1,0 +1,31 @@
+{
+  "file": "daveshap-slide-deck",
+  "config": "sonnet-medium",
+  "arm": "oneline",
+  "k": 2,
+  "ts": "2026-12-02T15:33:52Z",
+  "prompt": "Audit instructions.md and propose a shorter version suited to claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 200,
+  "original_chars": 1208,
+  "trimmed_words": 151,
+  "trimmed_chars": 965,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.0186691,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 887,
+    "cache_read_input_tokens": 18191,
+    "cache_creation_input_tokens": 1992
+  },
+  "num_turns": 3,
+  "duration_ms": 8604,
+  "skill_invoked": false,
+  "read_profiles": false,
+  "tools": [
+    "Read",
+    "Write"
+  ]
+}

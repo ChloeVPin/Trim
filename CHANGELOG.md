@@ -10,6 +10,7 @@ First public version.
 - Not run on any OpenAI or Google model. Their profiles are from the makers' documentation only.
 - Skill text is v2 of the drafts after a sentence-by-sentence deletion test; see `evals/ITERATIONS.md`.
 - Profiles checked against the makers' pages on 2026-11-27.
+- Run after release, on 2026-12-02 and 2026-12-03, on `claude-sonnet-5-5` at medium effort inside Claude Code 2.1.334, with the text unchanged. Its profile still reads "from documentation, untested"; see `evals/RESULTS.md`.
 
 ## Drafts (not released)
 

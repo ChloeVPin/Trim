@@ -1,0 +1,33 @@
+{
+  "file": "superclaude-rules",
+  "config": "sonnet-medium",
+  "arm": "skill",
+  "k": 1,
+  "ts": "2026-12-02T15:39:49Z",
+  "skill_sha": "783175f02f069d9630a5296cf5f2222f1ca63be4d5ff8323b0e8bfa7d7e7218a",
+  "prompt": "/trim instructions.md for claude-sonnet-5-5. Save the proposed version as trimmed.md and leave instructions.md unchanged.",
+  "produced": true,
+  "original_modified": false,
+  "original_words": 2127,
+  "original_chars": 15801,
+  "trimmed_words": 961,
+  "trimmed_chars": 6319,
+  "is_error": false,
+  "error": null,
+  "cost_usd": 0.1122668,
+  "usage": {
+    "input_tokens": 6,
+    "output_tokens": 4214,
+    "cache_read_input_tokens": 29868,
+    "cache_creation_input_tokens": 16782
+  },
+  "num_turns": 4,
+  "duration_ms": 35470,
+  "skill_invoked": false,
+  "read_profiles": true,
+  "tools": [
+    "Read",
+    "Read",
+    "Write"
+  ]
+}

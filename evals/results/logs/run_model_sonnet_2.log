@@ -1,0 +1,8 @@
+=== 01:12:32 probes: none and original, which decide the valid checks
+=== 01:12:32 trims: one-line request
+=== 01:12:32 trims: skill
+=== 01:12:32 probes: trimmed arms
+=== 01:19:36 target-model handling
+=== 01:20:39 token counts on this model's tokenizer
+=== 01:21:15 reports judged by opus-medium
+=== 01:23:52 done. Tables: python3 harness/report.py full --configs sonnet-medium --arms original,oneline,skill --labels Original,One-line,trim
